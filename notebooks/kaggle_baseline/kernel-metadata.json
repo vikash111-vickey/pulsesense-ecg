@@ -1,0 +1,21 @@
+{
+  "id": "gregoiredc/arrhythmia-on-ecg-classification-using-cnn",
+  "id_no": 6430696,
+  "title": "Arrhythmia on ECG Classification using CNN ",
+  "code_file": "arrhythmia-on-ecg-classification-using-cnn.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": false,
+  "enable_gpu": false,
+  "enable_tpu": false,
+  "enable_internet": false,
+  "keywords": [],
+  "dataset_sources": [
+    "shayanfazeli/heartbeat"
+  ],
+  "kernel_sources": [],
+  "competition_sources": [],
+  "model_sources": [],
+  "docker_image": "gcr.io/kaggle-images/python@sha256:3f301a087ffee48dc31f86c5b708c065e20895dad34d5a8cec78e855f4a80108",
+  "machine_shape": "None"
+}

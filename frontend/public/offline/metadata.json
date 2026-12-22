@@ -1,0 +1,431 @@
+{
+  "aami_classes": [
+    "N",
+    "S",
+    "V",
+    "F",
+    "Q"
+  ],
+  "beat_length": 187,
+  "target_fs": 125,
+  "class_explanations": {
+    "N": {
+      "name": "Normal / Bundle Branch Block Group (N)",
+      "short": "Normal beat",
+      "plain_language": "Normal sinus beats and certain conduction variants (such as bundle branch block or nodal escape beats) grouped under the AAMI 'N' category. Within this 5-class standard, these beats are treated as the baseline non-ectopic group.",
+      "severity": "normal"
+    },
+    "S": {
+      "name": "Supraventricular Ectopic Beat (S)",
+      "short": "Early upper-chamber beat",
+      "plain_language": "An extra or early heartbeat triggered in the upper chambers of the heart (atria or AV junction) rather than the natural pacemaker. Occasional isolated beats are common, though frequent beats warrant review by a clinician.",
+      "severity": "abnormal"
+    },
+    "V": {
+      "name": "Ventricular Ectopic Beat (V)",
+      "short": "Early lower-chamber beat",
+      "plain_language": "A premature or escape heartbeat originating in the heart's lower pumping chambers (ventricles), often appearing wider on an ECG. Frequent or clustered ventricular beats should be evaluated by a doctor.",
+      "severity": "abnormal"
+    },
+    "F": {
+      "name": "Fusion Beat (F)",
+      "short": "Combined beat",
+      "plain_language": "A hybrid heartbeat that occurs when a normal upper-chamber impulse and a ventricular impulse activate the heart muscle at nearly the same time, producing a blended waveform.",
+      "severity": "abnormal"
+    },
+    "Q": {
+      "name": "Unknown or Paced Beat (Q)",
+      "short": "Unclassified or paced beat",
+      "plain_language": "A beat that cannot be reliably classified into the other four categories, or a beat driven by an artificial cardiac pacemaker (note: in the standard MIT-BIH dataset, nearly all 'Q' examples come from paced recordings).",
+      "severity": "uncertain"
+    }
+  },
+  "scope_limitation_note": "PulseSense classifies individual ECG heartbeats into only the five AAMI EC57 categories (N, S, V, F, Q). It does NOT detect heart attacks (myocardial infarction), ischemia, atrial fibrillation, or structural heart disease, and is an educational screening prototype rather than a medical device.",
+  "models": {
+    "interpatient_rf": {
+      "name": "random_forest",
+      "dl_cam_name": "notebook_cnn",
+      "temperature": 1.1353,
+      "uncertainty_threshold": 0.5,
+      "n_trees": 250,
+      "n_nodes": 218164,
+      "n_leaves": 109207,
+      "classes": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "bytes": 6112104
+    },
+    "interpatient_dl": {
+      "name": "notebook_cnn",
+      "temperature": 1.9368,
+      "uncertainty_threshold": 0.5,
+      "tensors": {
+        "conv0_w": {
+          "offset": 0,
+          "length": 384,
+          "shape": [
+            6,
+            1,
+            64
+          ]
+        },
+        "conv0_b": {
+          "offset": 1536,
+          "length": 64,
+          "shape": [
+            64
+          ]
+        },
+        "bn0_scale": {
+          "offset": 1792,
+          "length": 64,
+          "shape": [
+            64
+          ]
+        },
+        "bn0_offset": {
+          "offset": 2048,
+          "length": 64,
+          "shape": [
+            64
+          ]
+        },
+        "conv1_w": {
+          "offset": 2304,
+          "length": 12288,
+          "shape": [
+            3,
+            64,
+            64
+          ]
+        },
+        "conv1_b": {
+          "offset": 51456,
+          "length": 64,
+          "shape": [
+            64
+          ]
+        },
+        "bn1_scale": {
+          "offset": 51712,
+          "length": 64,
+          "shape": [
+            64
+          ]
+        },
+        "bn1_offset": {
+          "offset": 51968,
+          "length": 64,
+          "shape": [
+            64
+          ]
+        },
+        "conv2_w": {
+          "offset": 52224,
+          "length": 12288,
+          "shape": [
+            3,
+            64,
+            64
+          ]
+        },
+        "conv2_b": {
+          "offset": 101376,
+          "length": 64,
+          "shape": [
+            64
+          ]
+        },
+        "bn2_scale": {
+          "offset": 101632,
+          "length": 64,
+          "shape": [
+            64
+          ]
+        },
+        "bn2_offset": {
+          "offset": 101888,
+          "length": 64,
+          "shape": [
+            64
+          ]
+        },
+        "dense0_w": {
+          "offset": 102144,
+          "length": 90112,
+          "shape": [
+            1408,
+            64
+          ]
+        },
+        "dense0_b": {
+          "offset": 462592,
+          "length": 64,
+          "shape": [
+            64
+          ]
+        },
+        "dense1_w": {
+          "offset": 462848,
+          "length": 2048,
+          "shape": [
+            64,
+            32
+          ]
+        },
+        "dense1_b": {
+          "offset": 471040,
+          "length": 32,
+          "shape": [
+            32
+          ]
+        },
+        "dense2_w": {
+          "offset": 471168,
+          "length": 160,
+          "shape": [
+            32,
+            5
+          ]
+        },
+        "dense2_b": {
+          "offset": 471808,
+          "length": 5,
+          "shape": [
+            5
+          ]
+        }
+      }
+    },
+    "kaggle_dl": {
+      "name": "cnn_bilstm_attention",
+      "temperature": 1.0364,
+      "uncertainty_threshold": 0.5,
+      "tensors": {
+        "conv0_w": {
+          "offset": 471828,
+          "length": 160,
+          "shape": [
+            5,
+            1,
+            32
+          ]
+        },
+        "conv0_b": {
+          "offset": 472468,
+          "length": 32,
+          "shape": [
+            32
+          ]
+        },
+        "conv1_w": {
+          "offset": 472596,
+          "length": 10240,
+          "shape": [
+            5,
+            32,
+            64
+          ]
+        },
+        "conv1_b": {
+          "offset": 513556,
+          "length": 64,
+          "shape": [
+            64
+          ]
+        },
+        "conv2_w": {
+          "offset": 513812,
+          "length": 18432,
+          "shape": [
+            3,
+            64,
+            96
+          ]
+        },
+        "conv2_b": {
+          "offset": 587540,
+          "length": 96,
+          "shape": [
+            96
+          ]
+        },
+        "bn2_scale": {
+          "offset": 587924,
+          "length": 96,
+          "shape": [
+            96
+          ]
+        },
+        "bn2_offset": {
+          "offset": 588308,
+          "length": 96,
+          "shape": [
+            96
+          ]
+        },
+        "lstm_fwd_w": {
+          "offset": 588692,
+          "length": 12288,
+          "shape": [
+            96,
+            128
+          ]
+        },
+        "lstm_fwd_u": {
+          "offset": 637844,
+          "length": 4096,
+          "shape": [
+            32,
+            128
+          ]
+        },
+        "lstm_fwd_b": {
+          "offset": 654228,
+          "length": 128,
+          "shape": [
+            128
+          ]
+        },
+        "lstm_bwd_w": {
+          "offset": 654740,
+          "length": 12288,
+          "shape": [
+            96,
+            128
+          ]
+        },
+        "lstm_bwd_u": {
+          "offset": 703892,
+          "length": 4096,
+          "shape": [
+            32,
+            128
+          ]
+        },
+        "lstm_bwd_b": {
+          "offset": 720276,
+          "length": 128,
+          "shape": [
+            128
+          ]
+        },
+        "attn_w": {
+          "offset": 720788,
+          "length": 3072,
+          "shape": [
+            64,
+            48
+          ]
+        },
+        "attn_b": {
+          "offset": 733076,
+          "length": 48,
+          "shape": [
+            48
+          ]
+        },
+        "attn_v": {
+          "offset": 733268,
+          "length": 48,
+          "shape": [
+            48,
+            1
+          ]
+        },
+        "dense0_w": {
+          "offset": 733460,
+          "length": 4096,
+          "shape": [
+            64,
+            64
+          ]
+        },
+        "dense0_b": {
+          "offset": 749844,
+          "length": 64,
+          "shape": [
+            64
+          ]
+        },
+        "dense1_w": {
+          "offset": 750100,
+          "length": 320,
+          "shape": [
+            64,
+            5
+          ]
+        },
+        "dense1_b": {
+          "offset": 751380,
+          "length": 5,
+          "shape": [
+            5
+          ]
+        }
+      }
+    }
+  },
+  "dsp": {
+    "sos_lp_40": [
+      [
+        0.20561452486753623,
+        0.41122904973507246,
+        0.20561452486753623,
+        1.0,
+        0.4638241941309157,
+        0.08935357665234994
+      ],
+      [
+        1.0,
+        2.0,
+        1.0,
+        1.0,
+        0.6325354049721967,
+        0.4855945732990751
+      ]
+    ],
+    "sos_bp_qrs": [
+      [
+        0.0461318020933129,
+        0.0922636041866258,
+        0.0461318020933129,
+        1.0,
+        -1.2601858200544287,
+        0.6114466780030325
+      ],
+      [
+        1.0,
+        -2.0,
+        1.0,
+        1.0,
+        -1.7320156551525454,
+        0.8043419891147662
+      ]
+    ],
+    "db4_dec_lo": [
+      -0.010597401785069032,
+      0.0328830116668852,
+      0.030841381835560764,
+      -0.18703481171909309,
+      -0.027983769416859854,
+      0.6308807679298589,
+      0.7148465705529157,
+      0.2303778133088965
+    ],
+    "db4_dec_hi": [
+      -0.2303778133088965,
+      0.7148465705529157,
+      -0.6308807679298589,
+      -0.027983769416859854,
+      0.18703481171909309,
+      0.030841381835560764,
+      -0.0328830116668852,
+      -0.010597401785069032
+    ]
+  }
+}

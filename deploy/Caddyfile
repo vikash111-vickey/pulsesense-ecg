@@ -1,0 +1,16 @@
+# Local / LAN HTTPS reverse proxy for PulseSense (required by phones for mic, camera, BLE)
+# Replace {$PULSESENSE_HOST:localhost} with your domain or LAN IP (using `tls internal` for LAN).
+{$PULSESENSE_HOST:localhost} {
+	tls internal
+
+	@backend {
+		path /api/* /health /ws/*
+	}
+	handle @backend {
+		reverse_proxy {$BACKEND_UPSTREAM:127.0.0.1:8000}
+	}
+
+	handle {
+		reverse_proxy {$FRONTEND_UPSTREAM:127.0.0.1:3000}
+	}
+}

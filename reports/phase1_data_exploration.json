@@ -1,0 +1,176 @@
+{
+  "kaggle_notebook": {
+    "kernel_id": "gregoiredc/arrhythmia-on-ecg-classification-using-cnn",
+    "title": "Arrhythmia on ECG Classification using CNN",
+    "dataset_sources": [
+      "shayanfazeli/heartbeat"
+    ],
+    "uses_files": [
+      "mitbih_train.csv",
+      "mitbih_test.csv"
+    ],
+    "notebook_notes": {
+      "resampling_for_imbalance": "Randomly samples 20,000 from class 0 and upsamples classes 1..4 to 20,000 each via sklearn.utils.resample.",
+      "noise_augmentation": "Adds Gaussian noise N(0, 0.5) to training waveforms.",
+      "feature_slice_quirk": "Slices iloc[:, :186] (186 samples) rather than all 187 ECG samples (columns 0..186); column 187 is the label.",
+      "validation_leakage_note": "Passes (X_test, y_test) directly as validation_data to model.fit / EarlyStopping.",
+      "baseline_model": "3x (Conv1D(64) -> BatchNorm -> MaxPool1D) -> Flatten -> Dense(64) -> Dense(32) -> Dense(5, softmax)."
+    },
+    "mentions_arxiv_1805_00794": false
+  },
+  "kaggle_csvs": {
+    "train": {
+      "rows": 87554,
+      "cols": 188,
+      "class_counts": {
+        "N": 72471,
+        "S": 2223,
+        "V": 5788,
+        "F": 641,
+        "Q": 6431
+      },
+      "min_val": 0.0,
+      "max_val": 1.0,
+      "nonzero_len_percentiles_5_50_95": [
+        72.0,
+        109.0,
+        165.0
+      ]
+    },
+    "test": {
+      "rows": 21892,
+      "cols": 188,
+      "class_counts": {
+        "N": 18118,
+        "S": 556,
+        "V": 1448,
+        "F": 162,
+        "Q": 1608
+      },
+      "min_val": 0.0,
+      "max_val": 1.0,
+      "nonzero_len_percentiles_5_50_95": [
+        72.0,
+        108.0,
+        164.0
+      ]
+    },
+    "total_rows": 109446,
+    "total_class_counts": {
+      "N": 90589,
+      "S": 2779,
+      "V": 7236,
+      "F": 803,
+      "Q": 8039
+    },
+    "confirmed_125hz_187_samples_5_classes": true
+  },
+  "mitdb_raw": {
+    "num_records": 48,
+    "sampling_rates_hz": [
+      360
+    ],
+    "lead_pairs": {
+      "MLII,V5": 2,
+      "MLII,V1": 40,
+      "V5,V2": 2,
+      "MLII,V2": 2,
+      "V5,MLII": 1,
+      "MLII,V4": 1
+    },
+    "ds1_records": 22,
+    "ds1_class_counts": {
+      "N": 45866,
+      "S": 944,
+      "V": 3788,
+      "F": 415,
+      "Q": 8
+    },
+    "ds1_total_beats": 51021,
+    "ds2_records": 22,
+    "ds2_class_counts": {
+      "N": 44259,
+      "S": 1837,
+      "V": 3221,
+      "F": 388,
+      "Q": 7
+    },
+    "ds2_total_beats": 49712,
+    "paced_records": [
+      "102",
+      "104",
+      "107",
+      "217"
+    ],
+    "paced_class_counts": {
+      "N": 506,
+      "S": 0,
+      "V": 227,
+      "F": 0,
+      "Q": 8028
+    },
+    "paced_total_beats": 8761
+  },
+  "preprocessing_verification": [
+    {
+      "record": "100",
+      "true_beats": 2273,
+      "detected_peaks": 2273,
+      "segmented_beats": 2272,
+      "beat_shape": [
+        2272,
+        187
+      ],
+      "sensitivity_pct": 100.0,
+      "ppv_pct": 100.0,
+      "min_val": 0.0,
+      "max_val": 1.0,
+      "median_nonzero_len": 120.0
+    },
+    {
+      "record": "106",
+      "true_beats": 2027,
+      "detected_peaks": 2025,
+      "segmented_beats": 2024,
+      "beat_shape": [
+        2024,
+        187
+      ],
+      "sensitivity_pct": 99.85,
+      "ppv_pct": 99.95,
+      "min_val": 0.0,
+      "max_val": 1.0,
+      "median_nonzero_len": 130.0
+    },
+    {
+      "record": "119",
+      "true_beats": 1987,
+      "detected_peaks": 1988,
+      "segmented_beats": 1987,
+      "beat_shape": [
+        1987,
+        187
+      ],
+      "sensitivity_pct": 100.0,
+      "ppv_pct": 99.95,
+      "min_val": 0.0,
+      "max_val": 1.0,
+      "median_nonzero_len": 135.0
+    },
+    {
+      "record": "200",
+      "true_beats": 2601,
+      "detected_peaks": 2600,
+      "segmented_beats": 2599,
+      "beat_shape": [
+        2599,
+        187
+      ],
+      "sensitivity_pct": 99.88,
+      "ppv_pct": 99.92,
+      "min_val": 0.0,
+      "max_val": 1.0,
+      "median_nonzero_len": 100.0
+    }
+  ]
+}

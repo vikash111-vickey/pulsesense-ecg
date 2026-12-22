@@ -1,0 +1,2482 @@
+{
+  "imbalance_ablation": {
+    "selected_strategy": "aug_oversample",
+    "rows": [
+      {
+        "strategy": "class_weights",
+        "epochs_ran": 11,
+        "val_accuracy": 0.9394,
+        "val_macro_f1": 0.3496,
+        "val_macro_f1_major_classes": 0.437,
+        "val_macro_roc_auc": 0.7931,
+        "per_class": {
+          "N": {
+            "precision": 0.972,
+            "recall": 0.9776,
+            "f1": 0.9748,
+            "support": 10138
+          },
+          "S": {
+            "precision": 0.0392,
+            "recall": 0.0186,
+            "f1": 0.0252,
+            "support": 215
+          },
+          "V": {
+            "precision": 0.758,
+            "recall": 0.6938,
+            "f1": 0.7245,
+            "support": 650
+          },
+          "F": {
+            "precision": 0.0147,
+            "recall": 0.0588,
+            "f1": 0.0235,
+            "support": 34
+          },
+          "Q": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          }
+        }
+      },
+      {
+        "strategy": "focal_loss",
+        "epochs_ran": 6,
+        "val_accuracy": 0.5243,
+        "val_macro_f1": 0.1859,
+        "val_macro_f1_major_classes": 0.2324,
+        "val_macro_roc_auc": 0.6602,
+        "per_class": {
+          "N": {
+            "precision": 0.9789,
+            "recall": 0.5367,
+            "f1": 0.6933,
+            "support": 10138
+          },
+          "S": {
+            "precision": 0.0284,
+            "recall": 0.3023,
+            "f1": 0.052,
+            "support": 215
+          },
+          "V": {
+            "precision": 0.1038,
+            "recall": 0.4246,
+            "f1": 0.1668,
+            "support": 650
+          },
+          "F": {
+            "precision": 0.0094,
+            "recall": 0.1471,
+            "f1": 0.0176,
+            "support": 34
+          },
+          "Q": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          }
+        }
+      },
+      {
+        "strategy": "aug_oversample",
+        "epochs_ran": 12,
+        "val_accuracy": 0.9334,
+        "val_macro_f1": 0.3688,
+        "val_macro_f1_major_classes": 0.4609,
+        "val_macro_roc_auc": 0.8435,
+        "per_class": {
+          "N": {
+            "precision": 0.9714,
+            "recall": 0.9665,
+            "f1": 0.9689,
+            "support": 10138
+          },
+          "S": {
+            "precision": 0.026,
+            "recall": 0.0372,
+            "f1": 0.0306,
+            "support": 215
+          },
+          "V": {
+            "precision": 0.8316,
+            "recall": 0.76,
+            "f1": 0.7942,
+            "support": 650
+          },
+          "F": {
+            "precision": 0.0435,
+            "recall": 0.0588,
+            "f1": 0.05,
+            "support": 34
+          },
+          "Q": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          }
+        }
+      }
+    ]
+  },
+  "interpatient_ds1_ds2": {
+    "split_summary": {
+      "name": "interpatient_ds1_ds2",
+      "train": {
+        "N": 35724,
+        "S": 729,
+        "V": 3138,
+        "F": 381,
+        "Q": 8
+      },
+      "val": {
+        "N": 10138,
+        "S": 215,
+        "V": 650,
+        "F": 34,
+        "Q": 0
+      },
+      "test": {
+        "N": 44251,
+        "S": 1837,
+        "V": 3221,
+        "F": 388,
+        "Q": 7
+      },
+      "has_rr_features": true
+    },
+    "dl_imbalance_strategy": "aug_oversample",
+    "selected_by_val_macro_f1": "random_forest",
+    "selected_dl_by_val_macro_f1": "notebook_cnn",
+    "models": {
+      "random_forest": {
+        "kind": "sklearn",
+        "artifact_path": "D:\\DL PROJECT\\models\\interpatient_ds1_ds2\\interpatient_ds1_ds2_rf.joblib",
+        "temperature": 1.1353,
+        "uncertainty_threshold": 0.5,
+        "val_metrics": {
+          "accuracy": 0.9561,
+          "macro_f1": 0.3628,
+          "macro_f1_major_classes": 0.4535,
+          "macro_roc_auc": 0.9232,
+          "per_class_roc_auc": {
+            "N": 0.9898,
+            "S": 0.8924,
+            "V": 0.9913,
+            "F": 0.8194,
+            "Q": null
+          },
+          "per_class": {
+            "N": {
+              "precision": 0.9564,
+              "recall": 1.0,
+              "f1": 0.9777,
+              "support": 10138
+            },
+            "S": {
+              "precision": 0.5625,
+              "recall": 0.0419,
+              "f1": 0.0779,
+              "support": 215
+            },
+            "V": {
+              "precision": 0.9644,
+              "recall": 0.6246,
+              "f1": 0.7582,
+              "support": 650
+            },
+            "F": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 34
+            },
+            "Q": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 0
+            }
+          },
+          "confusion_matrix": [
+            [
+              10138,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              192,
+              9,
+              14,
+              0,
+              0
+            ],
+            [
+              237,
+              7,
+              406,
+              0,
+              0
+            ],
+            [
+              33,
+              0,
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "ece": 0.0245,
+          "brier_score": 0.0671,
+          "uncertainty_threshold": 0.5,
+          "confident_coverage": 0.9773,
+          "confident_accuracy": 0.9656,
+          "inference_total_ms": null,
+          "inference_ms_per_beat": null,
+          "model_size_mb": 6.4054
+        },
+        "test_metrics": {
+          "accuracy": 0.9399,
+          "macro_f1": 0.3766,
+          "macro_f1_major_classes": 0.4708,
+          "macro_roc_auc": 0.8586,
+          "per_class_roc_auc": {
+            "N": 0.9395,
+            "S": 0.9153,
+            "V": 0.9929,
+            "F": 0.9412,
+            "Q": 0.5041
+          },
+          "per_class": {
+            "N": {
+              "precision": 0.9477,
+              "recall": 0.9935,
+              "f1": 0.9701,
+              "support": 44251
+            },
+            "S": {
+              "precision": 0.2194,
+              "recall": 0.0283,
+              "f1": 0.0501,
+              "support": 1837
+            },
+            "V": {
+              "precision": 0.8776,
+              "recall": 0.8389,
+              "f1": 0.8578,
+              "support": 3221
+            },
+            "F": {
+              "precision": 0.5,
+              "recall": 0.0026,
+              "f1": 0.0051,
+              "support": 388
+            },
+            "Q": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 7
+            }
+          },
+          "confusion_matrix": [
+            [
+              43962,
+              159,
+              130,
+              0,
+              0
+            ],
+            [
+              1694,
+              52,
+              91,
+              0,
+              0
+            ],
+            [
+              492,
+              26,
+              2702,
+              1,
+              0
+            ],
+            [
+              231,
+              0,
+              156,
+              1,
+              0
+            ],
+            [
+              7,
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "ece": 0.0352,
+          "brier_score": 0.0987,
+          "uncertainty_threshold": 0.5,
+          "confident_coverage": 0.9795,
+          "confident_accuracy": 0.9497,
+          "inference_total_ms": 563.42,
+          "inference_ms_per_beat": 0.01134,
+          "model_size_mb": 6.4054
+        }
+      },
+      "svm_rbf": {
+        "kind": "sklearn",
+        "artifact_path": "D:\\DL PROJECT\\models\\interpatient_ds1_ds2\\interpatient_ds1_ds2_svm.joblib",
+        "temperature": 1.5892,
+        "uncertainty_threshold": 0.5,
+        "val_metrics": {
+          "accuracy": 0.9512,
+          "macro_f1": 0.3476,
+          "macro_f1_major_classes": 0.4345,
+          "macro_roc_auc": 0.908,
+          "per_class_roc_auc": {
+            "N": 0.96,
+            "S": 0.8467,
+            "V": 0.9839,
+            "F": 0.8416,
+            "Q": null
+          },
+          "per_class": {
+            "N": {
+              "precision": 0.9592,
+              "recall": 0.9994,
+              "f1": 0.9789,
+              "support": 10138
+            },
+            "S": {
+              "precision": 0.1176,
+              "recall": 0.0372,
+              "f1": 0.0565,
+              "support": 215
+            },
+            "V": {
+              "precision": 0.9702,
+              "recall": 0.5508,
+              "f1": 0.7026,
+              "support": 650
+            },
+            "F": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 34
+            },
+            "Q": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 0
+            }
+          },
+          "confusion_matrix": [
+            [
+              10132,
+              0,
+              0,
+              6,
+              0
+            ],
+            [
+              196,
+              8,
+              10,
+              1,
+              0
+            ],
+            [
+              202,
+              60,
+              358,
+              30,
+              0
+            ],
+            [
+              33,
+              0,
+              1,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "ece": 0.0179,
+          "brier_score": 0.076,
+          "uncertainty_threshold": 0.5,
+          "confident_coverage": 0.9869,
+          "confident_accuracy": 0.9578,
+          "inference_total_ms": null,
+          "inference_ms_per_beat": null,
+          "model_size_mb": 0.5171
+        },
+        "test_metrics": {
+          "accuracy": 0.9407,
+          "macro_f1": 0.4507,
+          "macro_f1_major_classes": 0.5633,
+          "macro_roc_auc": 0.8528,
+          "per_class_roc_auc": {
+            "N": 0.8713,
+            "S": 0.7961,
+            "V": 0.9808,
+            "F": 0.9283,
+            "Q": 0.6874
+          },
+          "per_class": {
+            "N": {
+              "precision": 0.9502,
+              "recall": 0.9903,
+              "f1": 0.9699,
+              "support": 44251
+            },
+            "S": {
+              "precision": 0.5056,
+              "recall": 0.1731,
+              "f1": 0.2579,
+              "support": 1837
+            },
+            "V": {
+              "precision": 0.8962,
+              "recall": 0.7985,
+              "f1": 0.8445,
+              "support": 3221
+            },
+            "F": {
+              "precision": 0.4943,
+              "recall": 0.1108,
+              "f1": 0.1811,
+              "support": 388
+            },
+            "Q": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 7
+            }
+          },
+          "confusion_matrix": [
+            [
+              43823,
+              263,
+              139,
+              26,
+              0
+            ],
+            [
+              1410,
+              318,
+              104,
+              5,
+              0
+            ],
+            [
+              589,
+              47,
+              2572,
+              13,
+              0
+            ],
+            [
+              289,
+              1,
+              55,
+              43,
+              0
+            ],
+            [
+              7,
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "ece": 0.0219,
+          "brier_score": 0.1034,
+          "uncertainty_threshold": 0.5,
+          "confident_coverage": 0.987,
+          "confident_accuracy": 0.9467,
+          "inference_total_ms": 10390.68,
+          "inference_ms_per_beat": 0.20905,
+          "model_size_mb": 0.5171
+        }
+      },
+      "xgboost": {
+        "kind": "sklearn",
+        "artifact_path": "D:\\DL PROJECT\\models\\interpatient_ds1_ds2\\interpatient_ds1_ds2_xgb.joblib",
+        "temperature": 2.0688,
+        "uncertainty_threshold": 0.5,
+        "val_metrics": {
+          "accuracy": 0.9466,
+          "macro_f1": 0.3536,
+          "macro_f1_major_classes": 0.4421,
+          "macro_roc_auc": 0.9508,
+          "per_class_roc_auc": {
+            "N": 0.9872,
+            "S": 0.9249,
+            "V": 0.9852,
+            "F": 0.906,
+            "Q": null
+          },
+          "per_class": {
+            "N": {
+              "precision": 0.9667,
+              "recall": 0.9999,
+              "f1": 0.983,
+              "support": 10138
+            },
+            "S": {
+              "precision": 0.2138,
+              "recall": 0.2744,
+              "f1": 0.2403,
+              "support": 215
+            },
+            "V": {
+              "precision": 0.9164,
+              "recall": 0.3877,
+              "f1": 0.5449,
+              "support": 650
+            },
+            "F": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 34
+            },
+            "Q": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 0
+            }
+          },
+          "confusion_matrix": [
+            [
+              10137,
+              1,
+              0,
+              0,
+              0
+            ],
+            [
+              135,
+              59,
+              21,
+              0,
+              0
+            ],
+            [
+              182,
+              216,
+              252,
+              0,
+              0
+            ],
+            [
+              32,
+              0,
+              2,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "ece": 0.0313,
+          "brier_score": 0.076,
+          "uncertainty_threshold": 0.5,
+          "confident_coverage": 0.9878,
+          "confident_accuracy": 0.9533,
+          "inference_total_ms": null,
+          "inference_ms_per_beat": null,
+          "model_size_mb": 0.909
+        },
+        "test_metrics": {
+          "accuracy": 0.9361,
+          "macro_f1": 0.4471,
+          "macro_f1_major_classes": 0.5588,
+          "macro_roc_auc": 0.9183,
+          "per_class_roc_auc": {
+            "N": 0.9273,
+            "S": 0.8576,
+            "V": 0.9934,
+            "F": 0.9231,
+            "Q": 0.8898
+          },
+          "per_class": {
+            "N": {
+              "precision": 0.9557,
+              "recall": 0.9821,
+              "f1": 0.9687,
+              "support": 44251
+            },
+            "S": {
+              "precision": 0.244,
+              "recall": 0.1339,
+              "f1": 0.1729,
+              "support": 1837
+            },
+            "V": {
+              "precision": 0.8825,
+              "recall": 0.8606,
+              "f1": 0.8714,
+              "support": 3221
+            },
+            "F": {
+              "precision": 0.7183,
+              "recall": 0.1314,
+              "f1": 0.2222,
+              "support": 388
+            },
+            "Q": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 7
+            }
+          },
+          "confusion_matrix": [
+            [
+              43457,
+              624,
+              145,
+              15,
+              10
+            ],
+            [
+              1490,
+              246,
+              101,
+              0,
+              0
+            ],
+            [
+              307,
+              136,
+              2772,
+              5,
+              1
+            ],
+            [
+              212,
+              2,
+              123,
+              51,
+              0
+            ],
+            [
+              7,
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "ece": 0.0104,
+          "brier_score": 0.1043,
+          "uncertainty_threshold": 0.5,
+          "confident_coverage": 0.9836,
+          "confident_accuracy": 0.9449,
+          "inference_total_ms": 297.33,
+          "inference_ms_per_beat": 0.00598,
+          "model_size_mb": 0.909
+        }
+      },
+      "notebook_cnn": {
+        "kind": "keras",
+        "artifact_path": "D:\\DL PROJECT\\models\\interpatient_ds1_ds2\\interpatient_ds1_ds2_notebook_cnn.keras",
+        "temperature": 1.9368,
+        "uncertainty_threshold": 0.5,
+        "epochs_ran": 11,
+        "val_metrics": {
+          "accuracy": 0.9285,
+          "macro_f1": 0.3607,
+          "macro_f1_major_classes": 0.4508,
+          "macro_roc_auc": 0.8307,
+          "per_class_roc_auc": {
+            "N": 0.9297,
+            "S": 0.6346,
+            "V": 0.9737,
+            "F": 0.7849,
+            "Q": null
+          },
+          "per_class": {
+            "N": {
+              "precision": 0.9756,
+              "recall": 0.9596,
+              "f1": 0.9675,
+              "support": 10138
+            },
+            "S": {
+              "precision": 0.0169,
+              "recall": 0.0186,
+              "f1": 0.0177,
+              "support": 215
+            },
+            "V": {
+              "precision": 0.7665,
+              "recall": 0.7877,
+              "f1": 0.7769,
+              "support": 650
+            },
+            "F": {
+              "precision": 0.025,
+              "recall": 0.1176,
+              "f1": 0.0412,
+              "support": 34
+            },
+            "Q": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 0
+            }
+          },
+          "confusion_matrix": [
+            [
+              9728,
+              228,
+              77,
+              104,
+              1
+            ],
+            [
+              136,
+              4,
+              75,
+              0,
+              0
+            ],
+            [
+              81,
+              5,
+              512,
+              52,
+              0
+            ],
+            [
+              26,
+              0,
+              4,
+              4,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "ece": 0.018,
+          "brier_score": 0.1117,
+          "uncertainty_threshold": 0.5,
+          "confident_coverage": 0.9802,
+          "confident_accuracy": 0.9385,
+          "inference_total_ms": null,
+          "inference_ms_per_beat": null,
+          "model_size_mb": 1.421
+        },
+        "test_metrics": {
+          "accuracy": 0.7792,
+          "macro_f1": 0.2982,
+          "macro_f1_major_classes": 0.337,
+          "macro_roc_auc": 0.8078,
+          "per_class_roc_auc": {
+            "N": 0.892,
+            "S": 0.5376,
+            "V": 0.9448,
+            "F": 0.8243,
+            "Q": 0.8405
+          },
+          "per_class": {
+            "N": {
+              "precision": 0.9697,
+              "recall": 0.8109,
+              "f1": 0.8832,
+              "support": 44251
+            },
+            "S": {
+              "precision": 0.0461,
+              "recall": 0.0261,
+              "f1": 0.0333,
+              "support": 1837
+            },
+            "V": {
+              "precision": 0.2823,
+              "recall": 0.8659,
+              "f1": 0.4258,
+              "support": 3221
+            },
+            "F": {
+              "precision": 0.0034,
+              "recall": 0.0155,
+              "f1": 0.0056,
+              "support": 388
+            },
+            "Q": {
+              "precision": 0.1429,
+              "recall": 0.1429,
+              "f1": 0.1429,
+              "support": 7
+            }
+          },
+          "confusion_matrix": [
+            [
+              35883,
+              956,
+              5753,
+              1655,
+              4
+            ],
+            [
+              635,
+              48,
+              1089,
+              65,
+              0
+            ],
+            [
+              346,
+              38,
+              2789,
+              47,
+              1
+            ],
+            [
+              138,
+              0,
+              243,
+              6,
+              1
+            ],
+            [
+              2,
+              0,
+              4,
+              0,
+              1
+            ]
+          ],
+          "ece": 0.067,
+          "brier_score": 0.3269,
+          "uncertainty_threshold": 0.5,
+          "confident_coverage": 0.9556,
+          "confident_accuracy": 0.796,
+          "inference_total_ms": 3984.51,
+          "inference_ms_per_beat": 0.08016,
+          "model_size_mb": 1.421
+        }
+      },
+      "resnet1d": {
+        "kind": "keras",
+        "artifact_path": "D:\\DL PROJECT\\models\\interpatient_ds1_ds2\\interpatient_ds1_ds2_resnet1d.keras",
+        "temperature": 0.9764,
+        "uncertainty_threshold": 0.5,
+        "epochs_ran": 9,
+        "val_metrics": {
+          "accuracy": 0.9485,
+          "macro_f1": 0.3598,
+          "macro_f1_major_classes": 0.4498,
+          "macro_roc_auc": 0.8784,
+          "per_class_roc_auc": {
+            "N": 0.944,
+            "S": 0.7333,
+            "V": 0.9807,
+            "F": 0.8557,
+            "Q": null
+          },
+          "per_class": {
+            "N": {
+              "precision": 0.9752,
+              "recall": 0.9837,
+              "f1": 0.9794,
+              "support": 10138
+            },
+            "S": {
+              "precision": 0.0833,
+              "recall": 0.0279,
+              "f1": 0.0418,
+              "support": 215
+            },
+            "V": {
+              "precision": 0.775,
+              "recall": 0.7523,
+              "f1": 0.7635,
+              "support": 650
+            },
+            "F": {
+              "precision": 0.0096,
+              "recall": 0.0294,
+              "f1": 0.0145,
+              "support": 34
+            },
+            "Q": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 0
+            }
+          },
+          "confusion_matrix": [
+            [
+              9973,
+              11,
+              76,
+              78,
+              0
+            ],
+            [
+              148,
+              6,
+              57,
+              2,
+              2
+            ],
+            [
+              83,
+              54,
+              489,
+              23,
+              1
+            ],
+            [
+              23,
+              1,
+              9,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "ece": 0.0078,
+          "brier_score": 0.0843,
+          "uncertainty_threshold": 0.5,
+          "confident_coverage": 0.9883,
+          "confident_accuracy": 0.9544,
+          "inference_total_ms": null,
+          "inference_ms_per_beat": null,
+          "model_size_mb": 1.3851
+        },
+        "test_metrics": {
+          "accuracy": 0.8363,
+          "macro_f1": 0.3241,
+          "macro_f1_major_classes": 0.4051,
+          "macro_roc_auc": 0.8368,
+          "per_class_roc_auc": {
+            "N": 0.8819,
+            "S": 0.684,
+            "V": 0.9547,
+            "F": 0.9162,
+            "Q": 0.7473
+          },
+          "per_class": {
+            "N": {
+              "precision": 0.9568,
+              "recall": 0.8746,
+              "f1": 0.9138,
+              "support": 44251
+            },
+            "S": {
+              "precision": 0.119,
+              "recall": 0.049,
+              "f1": 0.0694,
+              "support": 1837
+            },
+            "V": {
+              "precision": 0.3693,
+              "recall": 0.8308,
+              "f1": 0.5113,
+              "support": 3221
+            },
+            "F": {
+              "precision": 0.0827,
+              "recall": 0.2629,
+              "f1": 0.1258,
+              "support": 388
+            },
+            "Q": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 7
+            }
+          },
+          "confusion_matrix": [
+            [
+              38700,
+              610,
+              3929,
+              1011,
+              1
+            ],
+            [
+              1112,
+              90,
+              595,
+              40,
+              0
+            ],
+            [
+              396,
+              52,
+              2676,
+              80,
+              17
+            ],
+            [
+              240,
+              3,
+              41,
+              102,
+              2
+            ],
+            [
+              1,
+              1,
+              5,
+              0,
+              0
+            ]
+          ],
+          "ece": 0.0619,
+          "brier_score": 0.2553,
+          "uncertainty_threshold": 0.5,
+          "confident_coverage": 0.9749,
+          "confident_accuracy": 0.8455,
+          "inference_total_ms": 3470.91,
+          "inference_ms_per_beat": 0.06983,
+          "model_size_mb": 1.3851
+        }
+      },
+      "cnn_bilstm_attention": {
+        "kind": "keras",
+        "artifact_path": "D:\\DL PROJECT\\models\\interpatient_ds1_ds2\\interpatient_ds1_ds2_cnn_bilstm_attention.keras",
+        "temperature": 1.6018,
+        "uncertainty_threshold": 0.5,
+        "epochs_ran": 10,
+        "val_metrics": {
+          "accuracy": 0.9584,
+          "macro_f1": 0.3552,
+          "macro_f1_major_classes": 0.444,
+          "macro_roc_auc": 0.8832,
+          "per_class_roc_auc": {
+            "N": 0.9367,
+            "S": 0.7128,
+            "V": 0.9848,
+            "F": 0.8986,
+            "Q": null
+          },
+          "per_class": {
+            "N": {
+              "precision": 0.9699,
+              "recall": 0.995,
+              "f1": 0.9823,
+              "support": 10138
+            },
+            "S": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 215
+            },
+            "V": {
+              "precision": 0.8365,
+              "recall": 0.7554,
+              "f1": 0.7939,
+              "support": 650
+            },
+            "F": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 34
+            },
+            "Q": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 0
+            }
+          },
+          "confusion_matrix": [
+            [
+              10087,
+              0,
+              29,
+              22,
+              0
+            ],
+            [
+              155,
+              0,
+              60,
+              0,
+              0
+            ],
+            [
+              132,
+              1,
+              491,
+              26,
+              0
+            ],
+            [
+              26,
+              1,
+              7,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "ece": 0.0156,
+          "brier_score": 0.0684,
+          "uncertainty_threshold": 0.5,
+          "confident_coverage": 0.9943,
+          "confident_accuracy": 0.9613,
+          "inference_total_ms": null,
+          "inference_ms_per_beat": null,
+          "model_size_mb": 0.8958
+        },
+        "test_metrics": {
+          "accuracy": 0.9048,
+          "macro_f1": 0.3308,
+          "macro_f1_major_classes": 0.4135,
+          "macro_roc_auc": 0.7572,
+          "per_class_roc_auc": {
+            "N": 0.7712,
+            "S": 0.4387,
+            "V": 0.9648,
+            "F": 0.7834,
+            "Q": 0.8279
+          },
+          "per_class": {
+            "N": {
+              "precision": 0.9448,
+              "recall": 0.9544,
+              "f1": 0.9496,
+              "support": 44251
+            },
+            "S": {
+              "precision": 0.4167,
+              "recall": 0.0082,
+              "f1": 0.016,
+              "support": 1837
+            },
+            "V": {
+              "precision": 0.5808,
+              "recall": 0.8448,
+              "f1": 0.6883,
+              "support": 3221
+            },
+            "F": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 388
+            },
+            "Q": {
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0,
+              "support": 7
+            }
+          },
+          "confusion_matrix": [
+            [
+              42235,
+              15,
+              1756,
+              245,
+              0
+            ],
+            [
+              1633,
+              15,
+              156,
+              33,
+              0
+            ],
+            [
+              492,
+              6,
+              2721,
+              2,
+              0
+            ],
+            [
+              340,
+              0,
+              48,
+              0,
+              0
+            ],
+            [
+              3,
+              0,
+              4,
+              0,
+              0
+            ]
+          ],
+          "ece": 0.022,
+          "brier_score": 0.1568,
+          "uncertainty_threshold": 0.5,
+          "confident_coverage": 0.9865,
+          "confident_accuracy": 0.9112,
+          "inference_total_ms": 5252.59,
+          "inference_ms_per_beat": 0.10568,
+          "model_size_mb": 0.8958
+        }
+      }
+    }
+  },
+  "kaggle_split": {
+    "split_summary": {
+      "name": "kaggle_split",
+      "train": {
+        "N": 61600,
+        "S": 1889,
+        "V": 4920,
+        "F": 545,
+        "Q": 5466
+      },
+      "val": {
+        "N": 10871,
+        "S": 334,
+        "V": 868,
+        "F": 96,
+        "Q": 965
+      },
+      "test": {
+        "N": 18118,
+        "S": 556,
+        "V": 1448,
+        "F": 162,
+        "Q": 1608
+      },
+      "has_rr_features": false
+    },
+    "dl_imbalance_strategy": "aug_oversample",
+    "selected_by_val_macro_f1": "xgboost",
+    "selected_dl_by_val_macro_f1": "cnn_bilstm_attention",
+    "models": {
+      "random_forest": {
+        "kind": "sklearn",
+        "artifact_path": "D:\\DL PROJECT\\models\\kaggle_split\\kaggle_split_rf.joblib",
+        "temperature": 0.6854,
+        "uncertainty_threshold": 0.5,
+        "val_metrics": {
+          "accuracy": 0.9753,
+          "macro_f1": 0.8781,
+          "macro_f1_major_classes": 0.8781,
+          "macro_roc_auc": 0.9932,
+          "per_class_roc_auc": {
+            "N": 0.9935,
+            "S": 0.9811,
+            "V": 0.998,
+            "F": 0.994,
+            "Q": 0.9997
+          },
+          "per_class": {
+            "N": {
+              "precision": 0.9779,
+              "recall": 0.9946,
+              "f1": 0.9862,
+              "support": 10871
+            },
+            "S": {
+              "precision": 0.9214,
+              "recall": 0.6317,
+              "f1": 0.7496,
+              "support": 334
+            },
+            "V": {
+              "precision": 0.9581,
+              "recall": 0.8963,
+              "f1": 0.9262,
+              "support": 868
+            },
+            "F": {
+              "precision": 0.7423,
+              "recall": 0.75,
+              "f1": 0.7461,
+              "support": 96
+            },
+            "Q": {
+              "precision": 0.9957,
+              "recall": 0.9699,
+              "f1": 0.9827,
+              "support": 965
+            }
+          },
+          "confusion_matrix": [
+            [
+              10812,
+              18,
+              22,
+              17,
+              2
+            ],
+            [
+              120,
+              211,
+              3,
+              0,
+              0
+            ],
+            [
+              80,
+              0,
+              778,
+              8,
+              2
+            ],
+            [
+              16,
+              0,
+              8,
+              72,
+              0
+            ],
+            [
+              28,
+              0,
+              1,
+              0,
+              936
+            ]
+          ],
+          "ece": 0.0028,
+          "brier_score": 0.0394,
+          "uncertainty_threshold": 0.5,
+          "confident_coverage": 0.9975,
+          "confident_accuracy": 0.9764,
+          "inference_total_ms": null,
+          "inference_ms_per_beat": null,
+          "model_size_mb": 28.4171
+        },
+        "test_metrics": {
+          "accuracy": 0.9721,
+          "macro_f1": 0.8625,
+          "macro_f1_major_classes": 0.8625,
+          "macro_roc_auc": 0.9919,
+          "per_class_roc_auc": {
+            "N": 0.9928,
+            "S": 0.9781,
+            "V": 0.997,
+            "F": 0.9921,
+            "Q": 0.9995
+          },
+          "per_class": {
+            "N": {
+              "precision": 0.9741,
+              "recall": 0.9958,
+              "f1": 0.9848,
+              "support": 18118
+            },
+            "S": {
+              "precision": 0.9261,
+              "recall": 0.5863,
+              "f1": 0.7181,
+              "support": 556
+            },
+            "V": {
+              "precision": 0.9602,
+              "recall": 0.8833,
+              "f1": 0.9201,
+              "support": 1448
+            },
+            "F": {
+              "precision": 0.7178,
+              "recall": 0.7222,
+              "f1": 0.72,
+              "support": 162
+            },
+            "Q": {
+              "precision": 0.9961,
+              "recall": 0.944,
+              "f1": 0.9693,
+              "support": 1608
+            }
+          },
+          "confusion_matrix": [
+            [
+              18041,
+              25,
+              24,
+              23,
+              5
+            ],
+            [
+              223,
+              326,
+              7,
+              0,
+              0
+            ],
+            [
+              144,
+              1,
+              1279,
+              23,
+              1
+            ],
+            [
+              34,
+              0,
+              11,
+              117,
+              0
+            ],
+            [
+              79,
+              0,
+              11,
+              0,
+              1518
+            ]
+          ],
+          "ece": 0.0018,
+          "brier_score": 0.0443,
+          "uncertainty_threshold": 0.5,
+          "confident_coverage": 0.9972,
+          "confident_accuracy": 0.9736,
+          "inference_total_ms": 263.02,
+          "inference_ms_per_beat": 0.01201,
+          "model_size_mb": 28.4171
+        }
+      },
+      "svm_rbf": {
+        "kind": "sklearn",
+        "artifact_path": "D:\\DL PROJECT\\models\\kaggle_split\\kaggle_split_svm.joblib",
+        "temperature": 0.9348,
+        "uncertainty_threshold": 0.5,
+        "val_metrics": {
+          "accuracy": 0.9702,
+          "macro_f1": 0.8454,
+          "macro_f1_major_classes": 0.8454,
+          "macro_roc_auc": 0.9845,
+          "per_class_roc_auc": {
+            "N": 0.9873,
+            "S": 0.9477,
+            "V": 0.997,
+            "F": 0.9907,
+            "Q": 0.9997
+          },
+          "per_class": {
+            "N": {
+              "precision": 0.978,
+              "recall": 0.9902,
+              "f1": 0.984,
+              "support": 10871
+            },
+            "S": {
+              "precision": 0.8029,
+              "recall": 0.5,
+              "f1": 0.6162,
+              "support": 334
+            },
+            "V": {
+              "precision": 0.9167,
+              "recall": 0.9251,
+              "f1": 0.9209,
+              "support": 868
+            },
+            "F": {
+              "precision": 0.7674,
+              "recall": 0.6875,
+              "f1": 0.7253,
+              "support": 96
+            },
+            "Q": {
+              "precision": 0.9843,
+              "recall": 0.9772,
+              "f1": 0.9808,
+              "support": 965
+            }
+          },
+          "confusion_matrix": [
+            [
+              10764,
+              39,
+              48,
+              10,
+              10
+            ],
+            [
+              154,
+              167,
+              13,
+              0,
+              0
+            ],
+            [
+              49,
+              1,
+              803,
+              10,
+              5
+            ],
+            [
+              20,
+              0,
+              10,
+              66,
+              0
+            ],
+            [
+              19,
+              1,
+              2,
+              0,
+              943
+            ]
+          ],
+          "ece": 0.0041,
+          "brier_score": 0.0475,
+          "uncertainty_threshold": 0.5,
+          "confident_coverage": 0.997,
+          "confident_accuracy": 0.9719,
+          "inference_total_ms": null,
+          "inference_ms_per_beat": null,
+          "model_size_mb": 1.6577
+        },
+        "test_metrics": {
+          "accuracy": 0.9678,
+          "macro_f1": 0.8413,
+          "macro_f1_major_classes": 0.8413,
+          "macro_roc_auc": 0.9774,
+          "per_class_roc_auc": {
+            "N": 0.9847,
+            "S": 0.9271,
+            "V": 0.9963,
+            "F": 0.9806,
+            "Q": 0.9983
+          },
+          "per_class": {
+            "N": {
+              "precision": 0.9769,
+              "recall": 0.9891,
+              "f1": 0.983,
+              "support": 18118
+            },
+            "S": {
+              "precision": 0.7598,
+              "recall": 0.5234,
+              "f1": 0.6198,
+              "support": 556
+            },
+            "V": {
+              "precision": 0.9195,
+              "recall": 0.9075,
+              "f1": 0.9135,
+              "support": 1448
+            },
+            "F": {
+              "precision": 0.7355,
+              "recall": 0.7037,
+              "f1": 0.7192,
+              "support": 162
+            },
+            "Q": {
+              "precision": 0.9791,
+              "recall": 0.9633,
+              "f1": 0.9712,
+              "support": 1608
+            }
+          },
+          "confusion_matrix": [
+            [
+              17920,
+              88,
+              71,
+              13,
+              26
+            ],
+            [
+              238,
+              291,
+              25,
+              2,
+              0
+            ],
+            [
+              99,
+              2,
+              1314,
+              26,
+              7
+            ],
+            [
+              39,
+              0,
+              9,
+              114,
+              0
+            ],
+            [
+              47,
+              2,
+              10,
+              0,
+              1549
+            ]
+          ],
+          "ece": 0.0046,
+          "brier_score": 0.053,
+          "uncertainty_threshold": 0.5,
+          "confident_coverage": 0.997,
+          "confident_accuracy": 0.9691,
+          "inference_total_ms": 12437.23,
+          "inference_ms_per_beat": 0.56812,
+          "model_size_mb": 1.6577
+        }
+      },
+      "xgboost": {
+        "kind": "sklearn",
+        "artifact_path": "D:\\DL PROJECT\\models\\kaggle_split\\kaggle_split_xgb.joblib",
+        "temperature": 0.8713,
+        "uncertainty_threshold": 0.5,
+        "val_metrics": {
+          "accuracy": 0.9788,
+          "macro_f1": 0.9008,
+          "macro_f1_major_classes": 0.9008,
+          "macro_roc_auc": 0.9929,
+          "per_class_roc_auc": {
+            "N": 0.9946,
+            "S": 0.9817,
+            "V": 0.9981,
+            "F": 0.9903,
+            "Q": 0.9998
+          },
+          "per_class": {
+            "N": {
+              "precision": 0.9903,
+              "recall": 0.9866,
+              "f1": 0.9884,
+              "support": 10871
+            },
+            "S": {
+              "precision": 0.7668,
+              "recall": 0.7874,
+              "f1": 0.777,
+              "support": 334
+            },
+            "V": {
+              "precision": 0.9381,
+              "recall": 0.9608,
+              "f1": 0.9493,
+              "support": 868
+            },
+            "F": {
+              "precision": 0.7642,
+              "recall": 0.8438,
+              "f1": 0.802,
+              "support": 96
+            },
+            "Q": {
+              "precision": 0.9865,
+              "recall": 0.9876,
+              "f1": 0.9871,
+              "support": 965
+            }
+          },
+          "confusion_matrix": [
+            [
+              10725,
+              78,
+              39,
+              19,
+              10
+            ],
+            [
+              65,
+              263,
+              6,
+              0,
+              0
+            ],
+            [
+              23,
+              2,
+              834,
+              6,
+              3
+            ],
+            [
+              7,
+              0,
+              8,
+              81,
+              0
+            ],
+            [
+              10,
+              0,
+              2,
+              0,
+              953
+            ]
+          ],
+          "ece": 0.0031,
+          "brier_score": 0.0355,
+          "uncertainty_threshold": 0.5,
+          "confident_coverage": 0.9985,
+          "confident_accuracy": 0.9794,
+          "inference_total_ms": null,
+          "inference_ms_per_beat": null,
+          "model_size_mb": 1.8381
+        },
+        "test_metrics": {
+          "accuracy": 0.9752,
+          "macro_f1": 0.8846,
+          "macro_f1_major_classes": 0.8846,
+          "macro_roc_auc": 0.9904,
+          "per_class_roc_auc": {
+            "N": 0.9933,
+            "S": 0.971,
+            "V": 0.9966,
+            "F": 0.9915,
+            "Q": 0.9995
+          },
+          "per_class": {
+            "N": {
+              "precision": 0.9883,
+              "recall": 0.9856,
+              "f1": 0.987,
+              "support": 18118
+            },
+            "S": {
+              "precision": 0.745,
+              "recall": 0.7356,
+              "f1": 0.7403,
+              "support": 556
+            },
+            "V": {
+              "precision": 0.9211,
+              "recall": 0.951,
+              "f1": 0.9358,
+              "support": 1448
+            },
+            "F": {
+              "precision": 0.7337,
+              "recall": 0.8333,
+              "f1": 0.7803,
+              "support": 162
+            },
+            "Q": {
+              "precision": 0.9837,
+              "recall": 0.9757,
+              "f1": 0.9797,
+              "support": 1608
+            }
+          },
+          "confusion_matrix": [
+            [
+              17858,
+              134,
+              78,
+              28,
+              20
+            ],
+            [
+              129,
+              409,
+              14,
+              3,
+              1
+            ],
+            [
+              44,
+              4,
+              1377,
+              18,
+              5
+            ],
+            [
+              13,
+              1,
+              13,
+              135,
+              0
+            ],
+            [
+              25,
+              1,
+              13,
+              0,
+              1569
+            ]
+          ],
+          "ece": 0.002,
+          "brier_score": 0.0395,
+          "uncertainty_threshold": 0.5,
+          "confident_coverage": 0.9984,
+          "confident_accuracy": 0.9759,
+          "inference_total_ms": 80.52,
+          "inference_ms_per_beat": 0.00368,
+          "model_size_mb": 1.8381
+        }
+      },
+      "notebook_cnn": {
+        "kind": "keras",
+        "artifact_path": "D:\\DL PROJECT\\models\\kaggle_split\\kaggle_split_notebook_cnn.keras",
+        "temperature": 1.4457,
+        "uncertainty_threshold": 0.5,
+        "epochs_ran": 12,
+        "val_metrics": {
+          "accuracy": 0.9481,
+          "macro_f1": 0.7987,
+          "macro_f1_major_classes": 0.7987,
+          "macro_roc_auc": 0.9919,
+          "per_class_roc_auc": {
+            "N": 0.9943,
+            "S": 0.981,
+            "V": 0.9976,
+            "F": 0.9866,
+            "Q": 0.9998
+          },
+          "per_class": {
+            "N": {
+              "precision": 0.9954,
+              "recall": 0.9462,
+              "f1": 0.9701,
+              "support": 10871
+            },
+            "S": {
+              "precision": 0.4843,
+              "recall": 0.8772,
+              "f1": 0.6241,
+              "support": 334
+            },
+            "V": {
+              "precision": 0.8408,
+              "recall": 0.9677,
+              "f1": 0.8998,
+              "support": 868
+            },
+            "F": {
+              "precision": 0.3989,
+              "recall": 0.7812,
+              "f1": 0.5282,
+              "support": 96
+            },
+            "Q": {
+              "precision": 0.9504,
+              "recall": 0.9927,
+              "f1": 0.9711,
+              "support": 965
+            }
+          },
+          "confusion_matrix": [
+            [
+              10286,
+              305,
+              133,
+              101,
+              46
+            ],
+            [
+              30,
+              293,
+              8,
+              0,
+              3
+            ],
+            [
+              10,
+              6,
+              840,
+              11,
+              1
+            ],
+            [
+              7,
+              1,
+              13,
+              75,
+              0
+            ],
+            [
+              1,
+              0,
+              5,
+              1,
+              958
+            ]
+          ],
+          "ece": 0.0045,
+          "brier_score": 0.08,
+          "uncertainty_threshold": 0.5,
+          "confident_coverage": 0.991,
+          "confident_accuracy": 0.9535,
+          "inference_total_ms": null,
+          "inference_ms_per_beat": null,
+          "model_size_mb": 1.421
+        },
+        "test_metrics": {
+          "accuracy": 0.9428,
+          "macro_f1": 0.7907,
+          "macro_f1_major_classes": 0.7907,
+          "macro_roc_auc": 0.9882,
+          "per_class_roc_auc": {
+            "N": 0.9919,
+            "S": 0.9622,
+            "V": 0.9966,
+            "F": 0.9909,
+            "Q": 0.9996
+          },
+          "per_class": {
+            "N": {
+              "precision": 0.9945,
+              "recall": 0.9414,
+              "f1": 0.9672,
+              "support": 18118
+            },
+            "S": {
+              "precision": 0.4406,
+              "recall": 0.8399,
+              "f1": 0.578,
+              "support": 556
+            },
+            "V": {
+              "precision": 0.8205,
+              "recall": 0.9627,
+              "f1": 0.8859,
+              "support": 1448
+            },
+            "F": {
+              "precision": 0.4185,
+              "recall": 0.8086,
+              "f1": 0.5516,
+              "support": 162
+            },
+            "Q": {
+              "precision": 0.9527,
+              "recall": 0.9894,
+              "f1": 0.9707,
+              "support": 1608
+            }
+          },
+          "confusion_matrix": [
+            [
+              17056,
+              579,
+              260,
+              156,
+              67
+            ],
+            [
+              67,
+              467,
+              15,
+              5,
+              2
+            ],
+            [
+              12,
+              11,
+              1394,
+              21,
+              10
+            ],
+            [
+              8,
+              2,
+              21,
+              131,
+              0
+            ],
+            [
+              7,
+              1,
+              9,
+              0,
+              1591
+            ]
+          ],
+          "ece": 0.0028,
+          "brier_score": 0.0862,
+          "uncertainty_threshold": 0.5,
+          "confident_coverage": 0.9897,
+          "confident_accuracy": 0.9481,
+          "inference_total_ms": 1863.34,
+          "inference_ms_per_beat": 0.08512,
+          "model_size_mb": 1.421
+        }
+      },
+      "resnet1d": {
+        "kind": "keras",
+        "artifact_path": "D:\\DL PROJECT\\models\\kaggle_split\\kaggle_split_resnet1d.keras",
+        "temperature": 0.8853,
+        "uncertainty_threshold": 0.5,
+        "epochs_ran": 11,
+        "val_metrics": {
+          "accuracy": 0.9315,
+          "macro_f1": 0.7632,
+          "macro_f1_major_classes": 0.7632,
+          "macro_roc_auc": 0.9874,
+          "per_class_roc_auc": {
+            "N": 0.9917,
+            "S": 0.9658,
+            "V": 0.9972,
+            "F": 0.9824,
+            "Q": 0.9998
+          },
+          "per_class": {
+            "N": {
+              "precision": 0.995,
+              "recall": 0.9259,
+              "f1": 0.9592,
+              "support": 10871
+            },
+            "S": {
+              "precision": 0.4256,
+              "recall": 0.8473,
+              "f1": 0.5666,
+              "support": 334
+            },
+            "V": {
+              "precision": 0.7598,
+              "recall": 0.9839,
+              "f1": 0.8574,
+              "support": 868
+            },
+            "F": {
+              "precision": 0.3274,
+              "recall": 0.7708,
+              "f1": 0.4596,
+              "support": 96
+            },
+            "Q": {
+              "precision": 0.9551,
+              "recall": 0.9917,
+              "f1": 0.9731,
+              "support": 965
+            }
+          },
+          "confusion_matrix": [
+            [
+              10066,
+              379,
+              238,
+              145,
+              43
+            ],
+            [
+              37,
+              283,
+              12,
+              1,
+              1
+            ],
+            [
+              6,
+              3,
+              854,
+              4,
+              1
+            ],
+            [
+              6,
+              0,
+              16,
+              74,
+              0
+            ],
+            [
+              2,
+              0,
+              4,
+              2,
+              957
+            ]
+          ],
+          "ece": 0.0135,
+          "brier_score": 0.1088,
+          "uncertainty_threshold": 0.5,
+          "confident_coverage": 0.9823,
+          "confident_accuracy": 0.9403,
+          "inference_total_ms": null,
+          "inference_ms_per_beat": null,
+          "model_size_mb": 1.3851
+        },
+        "test_metrics": {
+          "accuracy": 0.9254,
+          "macro_f1": 0.7521,
+          "macro_f1_major_classes": 0.7521,
+          "macro_roc_auc": 0.9829,
+          "per_class_roc_auc": {
+            "N": 0.989,
+            "S": 0.9487,
+            "V": 0.9953,
+            "F": 0.9823,
+            "Q": 0.9994
+          },
+          "per_class": {
+            "N": {
+              "precision": 0.9933,
+              "recall": 0.921,
+              "f1": 0.9558,
+              "support": 18118
+            },
+            "S": {
+              "precision": 0.4049,
+              "recall": 0.8004,
+              "f1": 0.5378,
+              "support": 556
+            },
+            "V": {
+              "precision": 0.7265,
+              "recall": 0.9703,
+              "f1": 0.8309,
+              "support": 1448
+            },
+            "F": {
+              "precision": 0.3282,
+              "recall": 0.7901,
+              "f1": 0.4638,
+              "support": 162
+            },
+            "Q": {
+              "precision": 0.9545,
+              "recall": 0.9913,
+              "f1": 0.9725,
+              "support": 1608
+            }
+          },
+          "confusion_matrix": [
+            [
+              16686,
+              646,
+              482,
+              237,
+              67
+            ],
+            [
+              87,
+              445,
+              15,
+              7,
+              2
+            ],
+            [
+              14,
+              6,
+              1405,
+              16,
+              7
+            ],
+            [
+              9,
+              1,
+              24,
+              128,
+              0
+            ],
+            [
+              3,
+              1,
+              8,
+              2,
+              1594
+            ]
+          ],
+          "ece": 0.0127,
+          "brier_score": 0.1172,
+          "uncertainty_threshold": 0.5,
+          "confident_coverage": 0.9836,
+          "confident_accuracy": 0.9335,
+          "inference_total_ms": 3791.09,
+          "inference_ms_per_beat": 0.17317,
+          "model_size_mb": 1.3851
+        }
+      },
+      "cnn_bilstm_attention": {
+        "kind": "keras",
+        "artifact_path": "D:\\DL PROJECT\\models\\kaggle_split\\kaggle_split_cnn_bilstm_attention.keras",
+        "temperature": 1.0364,
+        "uncertainty_threshold": 0.5,
+        "epochs_ran": 12,
+        "val_metrics": {
+          "accuracy": 0.954,
+          "macro_f1": 0.8095,
+          "macro_f1_major_classes": 0.8095,
+          "macro_roc_auc": 0.9891,
+          "per_class_roc_auc": {
+            "N": 0.9922,
+            "S": 0.9664,
+            "V": 0.9982,
+            "F": 0.9891,
+            "Q": 0.9998
+          },
+          "per_class": {
+            "N": {
+              "precision": 0.9919,
+              "recall": 0.9562,
+              "f1": 0.9737,
+              "support": 10871
+            },
+            "S": {
+              "precision": 0.538,
+              "recall": 0.7635,
+              "f1": 0.6312,
+              "support": 334
+            },
+            "V": {
+              "precision": 0.8673,
+              "recall": 0.9712,
+              "f1": 0.9163,
+              "support": 868
+            },
+            "F": {
+              "precision": 0.4233,
+              "recall": 0.8333,
+              "f1": 0.5614,
+              "support": 96
+            },
+            "Q": {
+              "precision": 0.9392,
+              "recall": 0.9917,
+              "f1": 0.9647,
+              "support": 965
+            }
+          },
+          "confusion_matrix": [
+            [
+              10395,
+              213,
+              106,
+              99,
+              58
+            ],
+            [
+              68,
+              255,
+              9,
+              0,
+              2
+            ],
+            [
+              10,
+              4,
+              843,
+              9,
+              2
+            ],
+            [
+              6,
+              1,
+              9,
+              80,
+              0
+            ],
+            [
+              1,
+              1,
+              5,
+              1,
+              957
+            ]
+          ],
+          "ece": 0.005,
+          "brier_score": 0.0741,
+          "uncertainty_threshold": 0.5,
+          "confident_coverage": 0.9916,
+          "confident_accuracy": 0.9585,
+          "inference_total_ms": null,
+          "inference_ms_per_beat": null,
+          "model_size_mb": 0.8958
+        },
+        "test_metrics": {
+          "accuracy": 0.9501,
+          "macro_f1": 0.8035,
+          "macro_f1_major_classes": 0.8035,
+          "macro_roc_auc": 0.9851,
+          "per_class_roc_auc": {
+            "N": 0.9896,
+            "S": 0.9532,
+            "V": 0.9971,
+            "F": 0.9858,
+            "Q": 0.9996
+          },
+          "per_class": {
+            "N": {
+              "precision": 0.9896,
+              "recall": 0.9538,
+              "f1": 0.9714,
+              "support": 18118
+            },
+            "S": {
+              "precision": 0.4928,
+              "recall": 0.7374,
+              "f1": 0.5908,
+              "support": 556
+            },
+            "V": {
+              "precision": 0.858,
+              "recall": 0.9558,
+              "f1": 0.9043,
+              "support": 1448
+            },
+            "F": {
+              "precision": 0.4599,
+              "recall": 0.8148,
+              "f1": 0.588,
+              "support": 162
+            },
+            "Q": {
+              "precision": 0.9376,
+              "recall": 0.99,
+              "f1": 0.9631,
+              "support": 1608
+            }
+          },
+          "confusion_matrix": [
+            [
+              17281,
+              409,
+              201,
+              130,
+              97
+            ],
+            [
+              132,
+              410,
+              8,
+              5,
+              1
+            ],
+            [
+              30,
+              8,
+              1384,
+              18,
+              8
+            ],
+            [
+              13,
+              0,
+              17,
+              132,
+              0
+            ],
+            [
+              6,
+              5,
+              3,
+              2,
+              1592
+            ]
+          ],
+          "ece": 0.0054,
+          "brier_score": 0.0791,
+          "uncertainty_threshold": 0.5,
+          "confident_coverage": 0.9914,
+          "confident_accuracy": 0.9542,
+          "inference_total_ms": 5308.45,
+          "inference_ms_per_beat": 0.24248,
+          "model_size_mb": 0.8958
+        }
+      }
+    }
+  },
+  "gradcam_verification": {
+    "model_name": "notebook_cnn",
+    "model_path": "D:\\DL PROJECT\\models\\interpatient_ds1_ds2\\interpatient_ds1_ds2_notebook_cnn.keras",
+    "temperature": 1.9368,
+    "uncertainty_threshold": 0.5,
+    "examples": [
+      {
+        "true_class": "N",
+        "predicted": "N",
+        "top_class": "N",
+        "confidence": 0.9971,
+        "explained_class": "N",
+        "heatmap_max": 0.9796,
+        "heatmap_peak_sample": 111
+      },
+      {
+        "true_class": "S",
+        "predicted": "N",
+        "top_class": "N",
+        "confidence": 0.8359,
+        "explained_class": "N",
+        "heatmap_max": 0.9642,
+        "heatmap_peak_sample": 119
+      },
+      {
+        "true_class": "V",
+        "predicted": "V",
+        "top_class": "V",
+        "confidence": 0.9872,
+        "explained_class": "V",
+        "heatmap_max": 1.0,
+        "heatmap_peak_sample": 0
+      },
+      {
+        "true_class": "F",
+        "predicted": "N",
+        "top_class": "N",
+        "confidence": 0.9343,
+        "explained_class": "N",
+        "heatmap_max": 1.0,
+        "heatmap_peak_sample": 0
+      },
+      {
+        "true_class": "Q",
+        "predicted": "Q",
+        "top_class": "Q",
+        "confidence": 0.7355,
+        "explained_class": "Q",
+        "heatmap_max": 1.0,
+        "heatmap_peak_sample": 0
+      }
+    ]
+  }
+}

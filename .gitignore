@@ -1,0 +1,50 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+
+# Environment & Secrets / Local Certs
+.env
+.env.*
+deploy/certs/
+
+# Databases & Logs
+*.db
+*.sqlite
+*.sqlite3
+*.log
+
+# Firebase CLI local deploy cache
+.firebase/
+
+# Large Raw Datasets & Local Caches (exceed GitHub 100 MB limit)
+data/kaggle_heartbeat/
+data/mitdb_raw/
+data/processed/
+data/physionet_sound/
+.cache_gradle/
+.cache_keras/
+
+# Node / Next.js
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+
+# Android / Capacitor Build Artifacts
+frontend/android/.gradle/
+frontend/android/build/
+frontend/android/app/build/
+frontend/android/app/src/main/assets/public/
+frontend/android/capacitor-cordova-android-plugins/
+*.apk
+*.aab
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
