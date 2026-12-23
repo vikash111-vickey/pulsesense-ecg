@@ -31,6 +31,7 @@ from backend.database import (
     init_db,
     list_sessions,
     save_session,
+    update_session_symptoms,
 )
 from backend.inference import (
     get_inference_service,
@@ -46,8 +47,8 @@ from backend.schemas import (
 )
 from ml.constants import CLASS_EXPLANATIONS, SCOPE_LIMITATION_NOTE, TARGET_FS
 
-MAX_FILE_BYTES = 10 * 1024 * 1024  # 10 MB per uploaded file
-MAX_SIGNAL_SAMPLES = 650_000        # ~30 min at 360 Hz
+MAX_FILE_BYTES = 150 * 1024 * 1024  # 150 MB per uploaded file
+MAX_SIGNAL_SAMPLES = 650_000         # ~30 min at 360 Hz
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
@@ -276,7 +277,7 @@ async def _read_bounded_upload(upload: UploadFile) -> bytes:
     if len(data) > MAX_FILE_BYTES:
         raise HTTPException(
             status_code=413,
-            detail=f"Uploaded file {upload.filename} exceeds 10 MB size limit.",
+            detail=f"Uploaded file {upload.filename} exceeds 150 MB size limit.",
         )
     return data
 
@@ -304,34 +305,89 @@ async def analyze_ecg_file(
         except Exception as exc:
             raise HTTPException(status_code=422, detail=f"Invalid symptoms_json: {exc}") from exc
 
-    names = [Path(f.filename or "").name for f in files]
+    usable_files = [f for f in files if Path(f.filename or "").suffix.lower() != ".atr"]
+    if not usable_files:
+        raise HTTPException(
+            status_code=422,
+            detail="WFDB .atr files contain beat annotations only. Upload matching .dat + .hea files.",
+        )
+
+    names = [Path(f.filename or "").name for f in usable_files]
     exts = {Path(n).suffix.lower() for n in names}
     svc = get_inference_service()
 
     if exts == {".csv"}:
-        if len(files) != 1:
+        if len(usable_files) != 1:
             raise HTTPException(status_code=422, detail="Upload one CSV file at a time.")
-        if sampling_rate is None or sampling_rate < 50 or sampling_rate > 5000:
-            raise HTTPException(
-                status_code=422,
-                detail="Please specify a valid sampling_rate between 50 and 5000 Hz for CSV files.",
+        raw = await _read_bounded_upload(usable_files[0])
+        # Support 187/188-column Kaggle pre-segmented beat CSVs cleanly (first 200 rows)
+        head_lines = [ln.strip() for ln in raw[:512 * 1024].decode("utf-8-sig", errors="ignore").splitlines() if ln.strip()]
+        is_beat_table = False
+        if head_lines:
+            first_toks = [t.strip() for t in head_lines[0].split(",")]
+            if len(first_toks) in (187, 188):
+                try:
+                    _ = [float(t) for t in first_toks]
+                    is_beat_table = True
+                except ValueError:
+                    is_beat_table = False
+        if is_beat_table:
+            parsed_beats: list[list[float]] = []
+            for ln in raw[:2 * 1024 * 1024].decode("utf-8-sig", errors="ignore").splitlines():
+                ln_s = ln.strip()
+                if not ln_s:
+                    continue
+                toks = [t.strip() for t in ln_s.split(",")]
+                if len(toks) < 187:
+                    continue
+                try:
+                    parsed_beats.append([float(t) for t in toks[:187]])
+                except ValueError:
+                    continue
+                if len(parsed_beats) >= 200:
+                    break
+            if parsed_beats:
+                result = svc.analyze_presegmented_beats(
+                    parsed_beats,
+                    is_demo=False,
+                    source_label=f"csv:{names[0]}",
+                    model_choice=model_choice,
+                )
+            else:
+                raise HTTPException(status_code=422, detail="No valid 187-sample beat rows found in CSV.")
+        else:
+            if sampling_rate is None or sampling_rate < 50 or sampling_rate > 5000:
+                raise HTTPException(
+                    status_code=422,
+                    detail="Please specify a valid sampling_rate between 50 and 5000 Hz for CSV files.",
+                )
+            sig = _parse_csv_signal(raw, lead=lead)
+            if sig.size < int(sampling_rate):
+                raise HTTPException(
+                    status_code=422,
+                    detail="CSV ECG recording must be at least 1 second long at the specified sampling rate.",
+                )
+            result = svc.analyze_continuous_signal(
+                sig,
+                fs=float(sampling_rate),
+                lead=lead,
+                model_choice=model_choice,
+                is_demo=False,
+                source_label=f"csv:{names[0]}",
             )
-        raw = await _read_bounded_upload(files[0])
-        sig = _parse_csv_signal(raw, lead=lead)
-        if sig.size < int(sampling_rate):
-            raise HTTPException(
-                status_code=422,
-                detail="CSV ECG recording must be at least 1 second long at the specified sampling rate.",
-            )
-        result = svc.analyze_continuous_signal(
-            sig,
-            fs=float(sampling_rate),
-            lead=lead,
-            model_choice=model_choice,
-            is_demo=False,
-            source_label=f"csv:{names[0]}",
+    elif exts == {".dat"}:
+        stem = Path(names[0]).stem
+        raise HTTPException(
+            status_code=422,
+            detail=f"Selected {names[0]} alone. Please also attach the matching {stem}.hea file.",
         )
-    elif exts == {".dat", ".hea"} and len(files) == 2:
+    elif exts == {".hea"}:
+        stem = Path(names[0]).stem
+        raise HTTPException(
+            status_code=422,
+            detail=f"Selected {names[0]} alone. Please also attach the matching {stem}.dat file.",
+        )
+    elif exts == {".dat", ".hea"} and len(usable_files) == 2:
         stems = {Path(n).stem for n in names}
         if len(stems) != 1:
             raise HTTPException(
@@ -341,7 +397,7 @@ async def analyze_ecg_file(
         stem = next(iter(stems))
         with tempfile.TemporaryDirectory() as tmp:
             tmp_dir = Path(tmp)
-            for up, safe_name in zip(files, names):
+            for up, safe_name in zip(usable_files, names):
                 data = await _read_bounded_upload(up)
                 (tmp_dir / safe_name).write_bytes(data)
             try:
@@ -445,6 +501,21 @@ def api_get_history_item(session_id: str) -> dict:
     if item is None:
         raise HTTPException(status_code=404, detail="Session not found.")
     return item
+
+
+@app.patch("/api/history/{session_id}/symptoms")
+def api_update_history_symptoms(session_id: str, symptoms: SymptomForm) -> dict:
+    """Attach or update Symptom & Context Diary fields on a stored session."""
+    urgency = evaluate_symptom_urgency(symptoms)
+    updated = update_session_symptoms(
+        session_id,
+        symptoms=symptoms.model_dump(),
+        urgent_warning=bool(urgency["urgent_warning"]),
+        symptom_urgency=urgency,
+    )
+    if not updated:
+        raise HTTPException(status_code=404, detail="Session not found.")
+    return {"updated": True, "session_id": session_id, "symptom_urgency": urgency}
 
 
 @app.delete("/api/history/{session_id}")

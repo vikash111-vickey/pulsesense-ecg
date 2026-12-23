@@ -9,18 +9,21 @@ import {
   AlertCircle,
   Bluetooth,
   Camera,
+  CheckCircle2,
   Download,
   FileUp,
+  Flashlight,
   FlashlightOff,
+  Info,
   Loader2,
   Lock,
   Mic,
   Save,
-  ShieldAlert,
   Square,
   Upload,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { EmergencySosCard } from "@/components/EmergencySosCard";
 import { LiveHeartResultsPanel } from "@/components/LiveHeartResultsPanel";
 import { ResultsPanel } from "@/components/ResultsPanel";
 import { EMPTY_SYMPTOMS, hasUrgentSymptoms, SymptomForm } from "@/components/SymptomForm";
@@ -39,8 +42,12 @@ import {
   analyzeEcgFiles,
   downloadSessionPdf,
   fetchSamples,
+  loadSymptomDraftFromBrowser,
+  mergeEcgFileSelection,
   saveLastResultToBrowser,
   saveRhythmSession,
+  saveSymptomDraftToBrowser,
+  updateSessionSymptoms,
 } from "@/lib/api";
 import { REQUIRED_CLEAN_SECONDS } from "@/lib/rhythmDsp";
 import type {
@@ -72,11 +79,13 @@ function HomeContent() {
   const [liveMode, setLiveMode] = useState<LiveInputMode>("mic");
 
   const [symptoms, setSymptoms] = useState<SymptomFormState>(EMPTY_SYMPTOMS);
+  const [diarySavedMsg, setDiarySavedMsg] = useState<string | null>(null);
   const [saveConsent, setSaveConsent] = useState(true);
   const [beatNonce, setBeatNonce] = useState(0);
 
   // Manual ECG Input state
   const [files, setFiles] = useState<File[]>([]);
+  const [fileHint, setFileHint] = useState<string | null>(null);
   const [samplingRate, setSamplingRate] = useState("360");
   const [lead, setLead] = useState("MLII");
   const [samplesData, setSamplesData] = useState<SamplesResponse | null>(null);
@@ -85,30 +94,135 @@ function HomeContent() {
   const [ecgResult, setEcgResult] = useState<EcgAnalysisResult | null>(null);
 
   // Live Record Heartbeat state
-  const [recordConsent, setRecordConsent] = useState(false);
+  const [recordConsent, setRecordConsent] = useState(true);
   const [batteryConfirmed, setBatteryConfirmed] = useState(false);
   const [savingRhythm, setSavingRhythm] = useState(false);
   const [savedRhythmId, setSavedRhythmId] = useState<string | null>(null);
   const [rhythmSaveError, setRhythmSaveError] = useState<string | null>(null);
 
+  const symptomsRef = useRef(symptoms);
+  symptomsRef.current = symptoms;
+  const recordConsentRef = useRef(recordConsent);
+  recordConsentRef.current = recordConsent;
+
   const liveResultsRef = useRef<HTMLDivElement | null>(null);
   const manualResultsRef = useRef<HTMLDivElement | null>(null);
 
+  const autoSaveRecordedSession = async (params: {
+    mode: "live_listen" | "camera_ppg";
+    status: "Regular" | "Possibly irregular, record an ECG" | "Could not read";
+    bpm: number | null;
+    rmssd_ms: number | null;
+    irregularity_score: number | null;
+    signal_quality: number;
+    duration_seconds: number;
+    beat_timestamps_s: number[];
+  }) => {
+    if (!recordConsentRef.current || params.duration_seconds < 0.5) return;
+    setRhythmSaveError(null);
+    setSavingRhythm(true);
+    try {
+      const saved = await saveRhythmSession({
+        ...params,
+        consent_given: true,
+        symptoms: symptomsRef.current,
+      });
+      setSavedRhythmId(saved.session_id);
+    } catch (err) {
+      setRhythmSaveError(err instanceof Error ? err.message : "Could not auto-save session.");
+    } finally {
+      setSavingRhythm(false);
+    }
+  };
+
   const audio = useHeartAudio({
-    onComplete: () => {
+    onBeat: () => setBeatNonce((n) => n + 1),
+    onComplete: (analysis) => {
+      void autoSaveRecordedSession({
+        mode: "live_listen",
+        status: analysis.status,
+        bpm: analysis.bpm,
+        rmssd_ms: analysis.rmssdMs,
+        irregularity_score: analysis.irregularityScore,
+        signal_quality: analysis.signalQuality,
+        duration_seconds: analysis.elapsedSeconds,
+        beat_timestamps_s: analysis.beatTimestampsSec,
+      });
       setTimeout(() => {
         liveResultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       }, 150);
     },
   });
-  const camera = useCameraPpg();
+  const camera = useCameraPpg({
+    onBeat: () => setBeatNonce((n) => n + 1),
+    onComplete: (summary) => {
+      void autoSaveRecordedSession({
+        mode: "camera_ppg",
+        status: summary.rhythmStatus,
+        bpm: summary.bpm,
+        rmssd_ms: summary.rmssdMs,
+        irregularity_score: summary.irregularityScore,
+        signal_quality: summary.signalQuality,
+        duration_seconds: summary.elapsedSeconds,
+        beat_timestamps_s: summary.beatTimestampsSec,
+      });
+      setTimeout(() => {
+        liveResultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 150);
+    },
+  });
   const ble = useBleEcg({ onBeatPulse: () => setBeatNonce((n) => n + 1) });
 
   useEffect(() => {
+    const draft = loadSymptomDraftFromBrowser();
+    if (draft) setSymptoms(draft);
     fetchSamples()
       .then(setSamplesData)
       .catch(() => undefined);
   }, []);
+
+  const handleSymptomsChange = (next: SymptomFormState) => {
+    setSymptoms(next);
+    saveSymptomDraftToBrowser(next);
+    setDiarySavedMsg(null);
+    if (savedRhythmId) {
+      void updateSessionSymptoms(savedRhythmId, next);
+    }
+    if (ecgResult?.session_id) {
+      void updateSessionSymptoms(ecgResult.session_id, next).then((updated) => {
+        setEcgResult((prev) =>
+          prev ? { ...prev, symptom_urgency: updated.symptom_urgency } : prev
+        );
+      });
+    }
+  };
+
+  const handleSaveDiary = async () => {
+    saveSymptomDraftToBrowser(symptoms);
+    if (section === "live" && savedRhythmId) {
+      await updateSessionSymptoms(savedRhythmId, symptoms);
+      setDiarySavedMsg("Attached to saved Heartbeat session & Doctor PDF.");
+      return;
+    }
+    if (section === "live" && audio.metrics.analysis) {
+      if (recordConsent) {
+        await handleSaveRhythm();
+        setDiarySavedMsg("Saved Heartbeat session with Symptom Diary & enabled PDF.");
+      } else {
+        setDiarySavedMsg("Diary saved locally. Check microphone consent above to save session to History/PDF.");
+      }
+      return;
+    }
+    if (section === "manual" && ecgResult?.session_id) {
+      const updated = await updateSessionSymptoms(ecgResult.session_id, symptoms);
+      setEcgResult((prev) =>
+        prev ? { ...prev, symptom_urgency: updated.symptom_urgency } : prev
+      );
+      setDiarySavedMsg("Attached to current ECG session & Doctor PDF.");
+      return;
+    }
+    setDiarySavedMsg("Diary saved — will attach automatically to your next recording or ECG analysis.");
+  };
 
   const isWfdbPair =
     files.length === 2 &&
@@ -484,8 +598,9 @@ function HomeContent() {
                         className="h-4 w-4 mt-0.5 accent-teal-600"
                       />
                       <span>
-                        <strong>Consent:</strong> Allow local{" "}
-                        {liveMode === "mic" ? "microphone" : "camera"} recording.{" "}
+                        <strong>Consent &amp; Auto-Save:</strong> Allow local{" "}
+                        {liveMode === "mic" ? "microphone" : "camera"} recording and automatically save
+                        summary results to History &amp; Doctor PDF.{" "}
                         <span className="text-teal-700 font-medium inline-flex items-center gap-1">
                           <Lock className="h-3 w-3" /> Raw audio/video stays strictly on your device.
                         </span>
@@ -528,8 +643,8 @@ function HomeContent() {
                           {!recordConsent
                             ? "Tick the consent box above to start recording."
                             : liveMode === "mic"
-                              ? "Hold phone mic gently over lower-left chest for 30s. Analysis runs automatically."
-                              : "Place fingertip lightly over rear camera lens for 30s."}
+                              ? "Hold phone mic gently over lower-left chest for 30s. Analysis runs & saves automatically."
+                              : "Place fingertip lightly over rear camera lens for 30s. Flashlight turns on automatically if supported."}
                         </p>
                       </div>
                     ) : (
@@ -596,18 +711,40 @@ function HomeContent() {
                         </div>
 
                         {liveMode === "camera" && (
-                          <div className="flex items-center gap-3">
-                            <video
-                              ref={camera.videoRef}
-                              playsInline
-                              muted
-                              className="h-16 w-24 rounded-lg border border-slate-300 object-cover bg-slate-100"
-                            />
-                            <span className="text-xs text-[#664930]">
-                              {camera.metrics.fingerDetected
-                                ? "Fingertip contact locked"
-                                : "Place fingertip over rear camera lens"}
-                            </span>
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div className="flex items-center gap-3">
+                              <video
+                                ref={camera.videoRef}
+                                playsInline
+                                muted
+                                className="h-16 w-24 rounded-lg border border-slate-300 object-cover bg-slate-100"
+                              />
+                              <span className="text-xs text-[#664930]">
+                                {camera.metrics.fingerDetected
+                                  ? "Fingertip contact locked"
+                                  : "Place fingertip over rear camera lens"}
+                              </span>
+                            </div>
+                            <Badge
+                              className={
+                                camera.metrics.torchEnabled
+                                  ? "border-amber-300 bg-amber-100 text-amber-900"
+                                  : "border-slate-200 bg-slate-100 text-slate-700"
+                              }
+                            >
+                              {camera.metrics.torchEnabled ? (
+                                <>
+                                  <Flashlight className="h-3.5 w-3.5" /> Flashlight ON
+                                </>
+                              ) : (
+                                <>
+                                  <FlashlightOff className="h-3.5 w-3.5" />{" "}
+                                  {camera.metrics.torchSupported === false
+                                    ? "Torch unsupported (use bright light)"
+                                    : "Starting torch..."}
+                                </>
+                              )}
+                            </Badge>
                           </div>
                         )}
 
@@ -742,7 +879,12 @@ function HomeContent() {
               </CardContent>
             </Card>
 
-            <SymptomForm value={symptoms} onChange={setSymptoms} />
+            <SymptomForm
+              value={symptoms}
+              onChange={handleSymptomsChange}
+              onSave={() => void handleSaveDiary()}
+              savedMessage={diarySavedMsg}
+            />
 
             {/* Post-Recording Analysis Results */}
             <div ref={liveResultsRef} className="space-y-4">
@@ -779,21 +921,41 @@ function HomeContent() {
                 camera.metrics.elapsedSeconds > 0 && (
                   <Card>
                     <CardHeader>
-                      <CardTitle className="text-lg">
-                        Camera Pulse Results: {camera.metrics.rhythmStatus}
-                      </CardTitle>
-                      <CardDescription>
-                        Recorded {camera.metrics.elapsedSeconds}s ({camera.metrics.cleanSeconds}s
-                        clean finger contact).
-                      </CardDescription>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <CardTitle className="text-lg">
+                            Camera Pulse Results: {camera.metrics.rhythmStatus}
+                          </CardTitle>
+                          <CardDescription>
+                            Recorded {camera.metrics.elapsedSeconds}s ({camera.metrics.cleanSeconds}s
+                            clean finger contact) · {camera.metrics.beatTimestampsSec.length} beats detected.
+                          </CardDescription>
+                        </div>
+                        {savedRhythmId && (
+                          <Badge className="border-teal-200 bg-teal-50 text-teal-800">
+                            <CheckCircle2 className="h-3.5 w-3.5" /> Saved to History
+                          </Badge>
+                        )}
+                      </div>
                     </CardHeader>
                     <CardContent className="space-y-4">
                       {hasUrgentSymptoms(symptoms) && (
-                        <div className="rounded-xl border border-rose-300 bg-rose-50 p-3 text-xs text-rose-900 flex items-center gap-2">
-                          <ShieldAlert className="h-4 w-4 text-rose-600 shrink-0" />
-                          Urgent symptoms reported — call 112 (India) immediately.
-                        </div>
+                        <EmergencySosCard
+                          title="URGENT WARNING — CALL 112 (INDIA)"
+                          reasons={["Reported chest pain, fainting, or severe breathlessness"]}
+                        />
                       )}
+                      <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 flex items-start gap-2.5 text-xs text-slate-700 leading-relaxed">
+                        <Info className="h-4 w-4 text-teal-600 shrink-0 mt-0.5" />
+                        <span>
+                          <strong>In Simple Words:</strong>{" "}
+                          {camera.metrics.rhythmStatus === "Regular"
+                            ? `Your fingertip pulse showed regular timing around ${camera.metrics.bpm ?? "—"} BPM. Camera pulse measures timing only — not electrical ECG waves.`
+                            : camera.metrics.rhythmStatus === "Possibly irregular, record an ECG"
+                              ? `Beat spacing looked irregular (average ${camera.metrics.bpm ?? "—"} BPM). Record or upload a real ECG in Section 2 or consult a doctor.`
+                              : `Captured ${camera.metrics.cleanSeconds}s of clean fingertip contact (30s needed for a reliable verdict). Retry with your fingertip covering the rear camera + flashlight.`}
+                        </span>
+                      </div>
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
                         <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
                           <div className="text-xs text-slate-500">Pulse Rate</div>
@@ -831,7 +993,7 @@ function HomeContent() {
                           onClick={() => void handleSaveRhythm()}
                         >
                           <Save className="h-4 w-4" />
-                          {savingRhythm ? "Saving..." : "Save Result"}
+                          {savingRhythm ? "Saving..." : savedRhythmId ? "Saved to History" : "Save Result"}
                         </Button>
                         {savedRhythmId && (
                           <Button
@@ -843,6 +1005,7 @@ function HomeContent() {
                           </Button>
                         )}
                       </div>
+                      {rhythmSaveError && <p className="text-xs text-rose-600">{rhythmSaveError}</p>}
                     </CardContent>
                   </Card>
                 )
@@ -861,7 +1024,7 @@ function HomeContent() {
                 <CardTitle>Upload ECG Recording (.csv or WFDB .dat + .hea)</CardTitle>
                 <CardDescription>
                   Preprocessed at 125 Hz and classified into AAMI classes (N, S, V, F, Q) with
-                  Grad-CAM highlights.
+                  Grad-CAM highlights (max 150 MB; every analysis saves to History automatically).
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-5">
@@ -883,13 +1046,43 @@ function HomeContent() {
                       id="home-ecg-file"
                       type="file"
                       multiple
-                      onChange={(e) => setFiles(Array.from(e.target.files ?? []))}
+                      onChange={(e) => {
+                        const incoming = Array.from(e.target.files ?? []);
+                        const merged = mergeEcgFileSelection(files, incoming);
+                        setFiles(merged.files);
+                        setManualError(null);
+                        const notes: string[] = [];
+                        if (merged.ignoredAtr.length) {
+                          notes.push(`Skipped ${merged.ignoredAtr.join(", ")} (annotations not needed).`);
+                        }
+                        if (merged.missingCounterpart) {
+                          notes.push(merged.missingCounterpart);
+                        }
+                        setFileHint(notes.length ? notes.join(" ") : null);
+                        e.target.value = "";
+                      }}
                       className="block w-full text-xs text-slate-500 file:mr-4 file:rounded-lg file:border-0 file:bg-teal-100 file:px-4 file:py-2 file:text-xs file:font-semibold file:text-teal-800"
                     />
                     {files.length > 0 && (
-                      <p className="text-xs text-teal-700 font-medium">
-                        Selected: {files.map((f) => f.name).join(", ")}
-                      </p>
+                      <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
+                        <span className="text-teal-700 font-medium">
+                          Selected: {files.map((f) => f.name).join(", ")}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setFiles([]);
+                            setFileHint(null);
+                            setManualError(null);
+                          }}
+                          className="text-slate-500 underline hover:text-slate-800"
+                        >
+                          Clear
+                        </button>
+                      </div>
+                    )}
+                    {fileHint && (
+                      <p className="text-xs text-amber-800 font-medium">{fileHint}</p>
                     )}
                   </div>
 
@@ -978,7 +1171,12 @@ function HomeContent() {
               </CardContent>
             </Card>
 
-            <SymptomForm value={symptoms} onChange={setSymptoms} />
+            <SymptomForm
+              value={symptoms}
+              onChange={handleSymptomsChange}
+              onSave={() => void handleSaveDiary()}
+              savedMessage={diarySavedMsg}
+            />
 
             {ecgResult && (
               <div ref={manualResultsRef} className="pt-2 space-y-3">

@@ -1105,23 +1105,79 @@ export async function analyzeEcgFilesOffline(params: {
   modelChoice: "auto" | "interpatient" | "kaggle_dl";
   symptoms: SymptomFormState | null;
 }): Promise<EcgAnalysisResult> {
-  const MAX_FILE_BYTES = 10 * 1024 * 1024;
+  const MAX_FILE_BYTES = 150 * 1024 * 1024; // 150 MB to support large Kaggle CSVs & full MIT-BIH records
   if (!params.files.length) throw new Error("No file uploaded.");
-  for (const f of params.files) {
-    if (f.size === 0) throw new Error(`Uploaded file ${f.name} is empty.`);
-    if (f.size > MAX_FILE_BYTES) throw new Error(`Uploaded file ${f.name} exceeds 10 MB limit.`);
+
+  // Gracefully ignore WFDB .atr annotation files if user selected all 3 files (.dat + .hea + .atr)
+  const usableFiles = params.files.filter((f) => !f.name.toLowerCase().endsWith(".atr"));
+  if (!usableFiles.length) {
+    throw new Error("WFDB .atr files only contain beat annotations. Please upload matching .dat + .hea files (or a .csv waveform).");
   }
 
-  const names = params.files.map((f) => f.name);
-  const exts = new Set(names.map((n) => n.slice(n.lastIndexOf(".")).toLowerCase()));
+  for (const f of usableFiles) {
+    if (f.size === 0) throw new Error(`Uploaded file ${f.name} is empty.`);
+    if (f.size > MAX_FILE_BYTES) {
+      throw new Error(
+        `Uploaded file ${f.name} (${(f.size / (1024 * 1024)).toFixed(1)} MB) exceeds the 150 MB upload limit.`
+      );
+    }
+  }
+
+  const names = usableFiles.map((f) => f.name);
+  const exts = new Set(
+    names.map((n) => (n.includes(".") ? n.slice(n.lastIndexOf(".")).toLowerCase() : ""))
+  );
 
   if (exts.size === 1 && exts.has(".csv")) {
-    if (params.files.length !== 1) throw new Error("Upload one CSV file at a time.");
+    if (usableFiles.length !== 1) throw new Error("Upload one CSV file at a time.");
+    const csvFile = usableFiles[0];
+
+    // Inspect first 512 KB slice quickly to check for multi-row Kaggle beat table (187/188 cols) without freezing on 100 MB strings
+    const headChunk = await csvFile.slice(0, Math.min(csvFile.size, 512 * 1024)).text();
+    const headLines = headChunk
+      .replace(/^\uFEFF/, "")
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => l.length > 0);
+    if (headLines.length >= 1) {
+      const firstRowVals = headLines[0].split(",").map((t) => Number(t.trim()));
+      const isBeatTable =
+        (firstRowVals.length === 187 || firstRowVals.length === 188) &&
+        firstRowVals.every((v) => Number.isFinite(v));
+      if (isBeatTable) {
+        const beatSliceText =
+          csvFile.size <= 2 * 1024 * 1024
+            ? await csvFile.text()
+            : await csvFile.slice(0, 2 * 1024 * 1024).text();
+        const rawLines = beatSliceText
+          .replace(/^\uFEFF/, "")
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter((l) => l.length > 0);
+        // Drop potentially truncated trailing line if we sliced at 2 MB
+        const safeLines = csvFile.size > 2 * 1024 * 1024 ? rawLines.slice(0, -1) : rawLines;
+        const sliceRows = safeLines
+          .map((ln) => ln.split(",").map((t) => Number(t.trim())))
+          .filter((vals) => vals.length >= 187 && vals.slice(0, 187).every((v) => Number.isFinite(v)))
+          .slice(0, 200)
+          .map((vals) => vals.slice(0, 187));
+        if (sliceRows.length > 0) {
+          return analyzePresegmentedBeatsOffline({
+            beats: sliceRows,
+            isDemo: false,
+            sourceLabel: `csv:${names[0]}`,
+            modelChoice: params.modelChoice,
+            symptoms: params.symptoms,
+          });
+        }
+      }
+    }
+
+    const text = await csvFile.text();
     const fs = params.samplingRate;
     if (fs === null || !Number.isFinite(fs) || fs < 50 || fs > 5000) {
       throw new Error("Please specify a valid sampling rate between 50 and 5000 Hz for CSV files.");
     }
-    const text = await params.files[0].text();
     const signal = parseCsvSignal(text, params.lead);
     if (signal.length < Math.floor(fs)) {
       throw new Error("CSV ECG recording must be at least 1 second long at the specified sampling rate.");
@@ -1137,14 +1193,27 @@ export async function analyzeEcgFilesOffline(params: {
     });
   }
 
-  if (exts.size === 2 && exts.has(".dat") && exts.has(".hea") && params.files.length === 2) {
+  if (exts.size === 1 && exts.has(".dat")) {
+    const stem = names[0].slice(0, names[0].lastIndexOf("."));
+    throw new Error(
+      `Selected ${names[0]} alone. WFDB uploads need both files — please also add ${stem}.hea.`
+    );
+  }
+  if (exts.size === 1 && exts.has(".hea")) {
+    const stem = names[0].slice(0, names[0].lastIndexOf("."));
+    throw new Error(
+      `Selected ${names[0]} alone. WFDB uploads need both files — please also add ${stem}.dat.`
+    );
+  }
+
+  if (exts.size === 2 && exts.has(".dat") && exts.has(".hea") && usableFiles.length === 2) {
     const stems = new Set(names.map((n) => n.slice(0, n.lastIndexOf("."))));
     if (stems.size !== 1) {
-      throw new Error("WFDB .dat and .hea files must share the same record basename.");
+      throw new Error("WFDB .dat and .hea files must share the same record basename (e.g. 200.dat and 200.hea).");
     }
     const stem = Array.from(stems)[0];
-    const heaFile = params.files.find((f) => f.name.toLowerCase().endsWith(".hea"))!;
-    const datFile = params.files.find((f) => f.name.toLowerCase().endsWith(".dat"))!;
+    const heaFile = usableFiles.find((f) => f.name.toLowerCase().endsWith(".hea"))!;
+    const datFile = usableFiles.find((f) => f.name.toLowerCase().endsWith(".dat"))!;
     const [heaText, datBuf] = await Promise.all([heaFile.text(), datFile.arrayBuffer()]);
     const parsed = parseWfdbPair(heaText, new Uint8Array(datBuf), params.lead);
     return analyzeContinuousSignalOffline({
@@ -1159,5 +1228,5 @@ export async function analyzeEcgFilesOffline(params: {
     });
   }
 
-  throw new Error("Unsupported file format. Upload a single .csv or a matching WFDB (.dat + .hea) pair.");
+  throw new Error("Unsupported file selection. Choose a single .csv or a matching WFDB (.dat + .hea) pair.");
 }

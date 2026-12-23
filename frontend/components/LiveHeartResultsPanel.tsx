@@ -3,14 +3,16 @@
 import React, { useEffect, useState } from "react";
 import {
   Activity,
+  CheckCircle2,
   Download,
   HeartPulse,
+  Info,
   Pause,
   Play,
   RotateCcw,
   Save,
-  ShieldAlert,
 } from "lucide-react";
+import { EmergencySosCard } from "@/components/EmergencySosCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -102,7 +104,12 @@ export function LiveHeartResultsPanel({
 
   // Flag irregular beat-to-beat intervals directly on the PCG graph (>16% off median spacing)
   const sortedRr = [...analysis.rrIntervalsMs].sort((a, b) => a - b);
-  const medRrMs = sortedRr.length ? sortedRr[Math.floor(sortedRr.length / 2)] : 0;
+  const midRr = Math.floor(sortedRr.length / 2);
+  const medRrMs = sortedRr.length
+    ? sortedRr.length % 2 === 1
+      ? sortedRr[midRr]
+      : Math.round(0.5 * (sortedRr[midRr - 1] + sortedRr[midRr]))
+    : 0;
   const irregularZones = React.useMemo(() => {
     if (!medRrMs || analysis.beatTimestampsSec.length < 2) return [];
     const zones: Array<{
@@ -155,17 +162,29 @@ export function LiveHeartResultsPanel({
       ? (selectedBeatIdx + 1) / analysis.beatTimestampsSec.length
       : 1;
 
+  const urgentSym = hasUrgentSymptoms(symptoms);
+  const urgentReasons: string[] = [];
+  if (urgentSym) urgentReasons.push("Reported chest pain, fainting, or severe breathlessness");
+  if (analysis.status === "Possibly irregular, record an ECG") {
+    urgentReasons.push("Irregular heartbeat timing detected");
+  }
+
+  let simpleExplanation = "";
+  if (analysis.status === "Regular") {
+    simpleExplanation = `Your heart sounds kept steady timing around ${analysis.bpm ?? "—"} BPM across ${analysis.cleanSeconds}s of clean chest recording. This checks timing rhythm only — it does not scan electrical ECG waves.`;
+  } else if (analysis.status === "Possibly irregular, record an ECG") {
+    simpleExplanation = `Beat-to-beat gaps varied noticeably (average ${analysis.bpm ?? "—"} BPM). Because chest sound recordings only check timing, please record or upload a real ECG in Section 2 or share your Doctor PDF with a physician.`;
+  } else {
+    simpleExplanation = `Only ${analysis.cleanSeconds}s of clear chest sound was captured (30s is needed for a reliable rhythm verdict). Move to a quiet room, rest the phone mic lightly over the lower-left chest, and record for 30s.`;
+  }
+
   return (
     <div className="space-y-4">
-      {hasUrgentSymptoms(symptoms) && (
-        <div className="rounded-2xl border-2 border-rose-400 bg-rose-50 p-4 text-rose-950 flex items-start gap-3">
-          <ShieldAlert className="h-5 w-5 text-rose-600 shrink-0 mt-0.5" />
-          <div className="text-xs leading-relaxed">
-            <strong>URGENT WARNING:</strong> Chest pain, fainting, or severe breathlessness
-            reported. Call emergency services (<strong>112 in India</strong>) immediately,
-            regardless of any result shown here.
-          </div>
-        </div>
+      {urgentSym && (
+        <EmergencySosCard
+          title="URGENT WARNING — CALL 112 (INDIA)"
+          reasons={urgentReasons}
+        />
       )}
 
       {/* Verdict banner */}
@@ -195,7 +214,7 @@ export function LiveHeartResultsPanel({
             onClick={onSave}
           >
             <Save className="h-4 w-4" />
-            {savingRhythm ? "Saving..." : "Save Result"}
+            {savingRhythm ? "Saving..." : savedRhythmId ? "Saved to History" : "Save Result"}
           </Button>
           {savedRhythmId && (
             <Button
@@ -210,6 +229,23 @@ export function LiveHeartResultsPanel({
       </div>
 
       {rhythmSaveError && <p className="text-xs text-rose-600">{rhythmSaveError}</p>}
+
+      {/* Plain-language meaning */}
+      <Card className="border-slate-200 bg-white/95">
+        <CardContent className="p-4 flex items-start gap-3">
+          {analysis.status === "Regular" ? (
+            <CheckCircle2 className="h-5 w-5 text-teal-600 shrink-0 mt-0.5" />
+          ) : (
+            <Info className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
+          )}
+          <div className="space-y-1">
+            <div className="text-sm font-semibold text-[#1a1420]">
+              In Simple Words — What This Means
+            </div>
+            <p className="text-xs text-slate-700 leading-relaxed">{simpleExplanation}</p>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* KPIs */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-center">
@@ -386,12 +422,37 @@ export function LiveHeartResultsPanel({
             </div>
           )}
 
-          {analysis.audioPlaybackUrl && (
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <span className="text-xs text-slate-700">
-                Listen to filtered 20–200 Hz recording (stored in local browser memory only):
-              </span>
-              <audio controls src={analysis.audioPlaybackUrl} className="h-9 max-w-full" />
+          {analysis.audioPlaybackUrl ? (
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="space-y-0.5">
+                <div className="text-xs font-medium text-slate-800">
+                  Listen to filtered 20–200 Hz recording (stored in local browser memory only):
+                </div>
+                <div className="text-[11px] text-slate-500">
+                  8000 Hz normalized PCM WAV · Use headphones/speaker or download locally.
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <audio
+                  key={analysis.audioPlaybackUrl}
+                  controls
+                  preload="metadata"
+                  src={analysis.audioPlaybackUrl}
+                  className="h-10 w-full sm:w-64"
+                />
+                <a
+                  href={analysis.audioPlaybackUrl}
+                  download="pulsesense-heart-sound-20-200hz.wav"
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  WAV
+                </a>
+              </div>
+            </div>
+          ) : (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+              Audio clip unavailable — record at least 0.5 seconds of microphone audio to enable filtered 20–200 Hz playback.
             </div>
           )}
 

@@ -166,3 +166,48 @@ export function analyzeHeartSoundBuffers(
     beatTimestampsSec: beatTimes,
   };
 }
+
+/**
+ * Encodes normalized 16-bit mono PCM into a standard RIFF WAVE buffer (>= 8000 Hz)
+ * so Chromium/Android/Safari <audio> elements decode duration & play reliably.
+ */
+export function encodeWavBuffer(samples: Float32Array, sampleRate: number): ArrayBuffer {
+  const safeRate = Math.max(8000, Math.round(sampleRate));
+  const numSamples = samples.length;
+  const buffer = new ArrayBuffer(44 + numSamples * 2);
+  const view = new DataView(buffer);
+
+  const writeStr = (offset: number, str: string) => {
+    for (let i = 0; i < str.length; i++) {
+      view.setUint8(offset + i, str.charCodeAt(i));
+    }
+  };
+
+  writeStr(0, "RIFF");
+  view.setUint32(4, 36 + numSamples * 2, true);
+  writeStr(8, "WAVE");
+  writeStr(12, "fmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true); // PCM
+  view.setUint16(22, 1, true); // mono
+  view.setUint32(24, safeRate, true);
+  view.setUint32(28, safeRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, "data");
+  view.setUint32(40, numSamples * 2, true);
+
+  let peak = 0.005;
+  for (let i = 0; i < numSamples; i++) {
+    const a = Math.abs(samples[i]);
+    if (Number.isFinite(a) && a > peak) peak = a;
+  }
+  const gain = Math.min(25, 0.85 / peak);
+
+  for (let i = 0; i < numSamples; i++) {
+    const raw = Number.isFinite(samples[i]) ? samples[i] : 0;
+    const clamped = Math.max(-1, Math.min(1, raw * gain));
+    view.setInt16(44 + i * 2, Math.round(clamped * 32767), true);
+  }
+  return buffer;
+}

@@ -156,6 +156,42 @@ def get_session(session_id: str) -> dict | None:
     }
 
 
+def update_session_symptoms(
+    session_id: str,
+    *,
+    symptoms: dict | None,
+    urgent_warning: bool,
+    symptom_urgency: dict | None = None,
+) -> bool:
+    """Update symptom diary and urgency warning fields for an existing session."""
+    init_db()
+    with _connect() as conn:
+        row = conn.execute(
+            "SELECT payload_json FROM sessions WHERE id = ?",
+            (session_id,),
+        ).fetchone()
+        if row is None:
+            return False
+        payload = json.loads(row["payload_json"])
+        if symptom_urgency is not None:
+            payload["symptom_urgency"] = symptom_urgency
+        cur = conn.execute(
+            """
+            UPDATE sessions
+            SET urgent_warning = ?, symptoms_json = ?, payload_json = ?
+            WHERE id = ?
+            """,
+            (
+                1 if urgent_warning else 0,
+                json.dumps(symptoms) if symptoms else None,
+                json.dumps(payload),
+                session_id,
+            ),
+        )
+        conn.commit()
+        return cur.rowcount > 0
+
+
 def delete_session(session_id: str) -> bool:
     """Delete a single session record."""
     init_db()

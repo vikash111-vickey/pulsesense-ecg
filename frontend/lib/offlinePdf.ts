@@ -189,7 +189,14 @@ export function generateOfflinePdfBytes(session: StoredOfflineSession): Uint8Arr
       0.15,
       50
     );
-    y -= 18;
+    y -= 13;
+    if (sym.notes && sym.notes.trim()) {
+      for (const line of wrapText(`Notes: ${sym.notes.trim()}`, 88)) {
+        textLine(line, 9, false, 0.15, 0.18, 0.24, 50);
+        y -= 12;
+      }
+    }
+    y -= 5;
   }
 
   // Limitations Notice

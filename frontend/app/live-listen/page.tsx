@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   CheckCircle2,
   Download,
@@ -24,12 +24,38 @@ import type { StatusTone, SymptomFormState } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export default function LiveListenPage() {
-  const { metrics, start, stop, lastBeatTimeMsRef, audioEnergyRef } = useHeartAudio();
-  const [consent, setConsent] = useState(false);
+  const [consent, setConsent] = useState(true);
   const [symptoms, setSymptoms] = useState<SymptomFormState>(EMPTY_SYMPTOMS);
   const [saving, setSaving] = useState(false);
   const [savedSessionId, setSavedSessionId] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const consentRef = useRef(consent);
+  consentRef.current = consent;
+  const symptomsRef = useRef(symptoms);
+  symptomsRef.current = symptoms;
+
+  const { metrics, start, stop, lastBeatTimeMsRef, audioEnergyRef } = useHeartAudio({
+    onComplete: (analysis) => {
+      if (!consentRef.current || analysis.elapsedSeconds < 0.5) return;
+      setSaveError(null);
+      setSaving(true);
+      void saveRhythmSession({
+        mode: "live_listen",
+        status: analysis.status,
+        bpm: analysis.bpm,
+        rmssd_ms: analysis.rmssdMs,
+        irregularity_score: analysis.irregularityScore,
+        signal_quality: analysis.signalQuality,
+        duration_seconds: analysis.elapsedSeconds,
+        beat_timestamps_s: analysis.beatTimestampsSec,
+        consent_given: true,
+        symptoms: symptomsRef.current,
+      })
+        .then((res) => setSavedSessionId(res.session_id))
+        .catch((err) => setSaveError(err instanceof Error ? err.message : "Could not save session."))
+        .finally(() => setSaving(false));
+    },
+  });
 
   const tone: StatusTone =
     metrics.rhythmStatus === "Possibly irregular, record an ECG"

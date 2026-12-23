@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   classifyAudioFrame,
   computeRhythmSummary,
+  encodeWavBuffer,
   REQUIRED_CLEAN_SECONDS,
   type RhythmStatus,
 } from "@/lib/rhythmDsp";
@@ -66,43 +67,8 @@ const INITIAL_METRICS: HeartAudioMetrics = {
   error: null,
 };
 
-function encodeWavBlob(samples: Float32Array, sampleRate: number): Blob {
-  const numSamples = samples.length;
-  const buffer = new ArrayBuffer(44 + numSamples * 2);
-  const view = new DataView(buffer);
-
-  const writeStr = (offset: number, str: string) => {
-    for (let i = 0; i < str.length; i++) {
-      view.setUint8(offset + i, str.charCodeAt(i));
-    }
-  };
-
-  writeStr(0, "RIFF");
-  view.setUint32(4, 36 + numSamples * 2, true);
-  writeStr(8, "WAVE");
-  writeStr(12, "fmt ");
-  view.setUint32(16, 16, true);
-  view.setUint16(20, 1, true); // PCM
-  view.setUint16(22, 1, true); // mono
-  view.setUint32(24, sampleRate, true);
-  view.setUint32(28, sampleRate * 2, true);
-  view.setUint16(32, 2, true);
-  view.setUint16(34, 16, true);
-  writeStr(36, "data");
-  view.setUint32(40, numSamples * 2, true);
-
-  let peak = 0.01;
-  for (let i = 0; i < numSamples; i++) {
-    const a = Math.abs(samples[i]);
-    if (a > peak) peak = a;
-  }
-  const gain = Math.min(20, 0.85 / peak);
-
-  for (let i = 0; i < numSamples; i++) {
-    const clamped = Math.max(-1, Math.min(1, samples[i] * gain));
-    view.setInt16(44 + i * 2, Math.round(clamped * 32767), true);
-  }
-  return new Blob([buffer], { type: "audio/wav" });
+export function encodeWavBlob(samples: Float32Array, sampleRate: number): Blob {
+  return new Blob([encodeWavBuffer(samples, sampleRate)], { type: "audio/wav" });
 }
 
 /**
@@ -125,6 +91,8 @@ export function useHeartAudio(options?: {
 
   const streamRef = useRef<MediaStream | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
+  const scriptProcRef = useRef<ScriptProcessorNode | null>(null);
+  const muteGainRef = useRef<GainNode | null>(null);
   const rafRef = useRef<number | null>(null);
   const playbackUrlRef = useRef<string | null>(null);
 
@@ -135,6 +103,23 @@ export function useHeartAudio(options?: {
     if (rafRef.current !== null) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
+    }
+    if (scriptProcRef.current) {
+      try {
+        scriptProcRef.current.onaudioprocess = null;
+        scriptProcRef.current.disconnect();
+      } catch {
+        // ignore
+      }
+      scriptProcRef.current = null;
+    }
+    if (muteGainRef.current) {
+      try {
+        muteGainRef.current.disconnect();
+      } catch {
+        // ignore
+      }
+      muteGainRef.current = null;
     }
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((t) => t.stop());
@@ -195,6 +180,9 @@ export function useHeartAudio(options?: {
         window.AudioContext ||
         (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       const ctx = new AudioCtx();
+      if (ctx.state === "suspended") {
+        await ctx.resume();
+      }
       audioCtxRef.current = ctx;
 
       const source = ctx.createMediaStreamSource(stream);
@@ -228,6 +216,34 @@ export function useHeartAudio(options?: {
       const heartBuf = new Float32Array(heartAnalyser.fftSize);
       const noiseBuf = new Float32Array(noiseAnalyser.fftSize);
 
+      // Capture genuine continuous 8000 Hz mono PCM from the 20-200 Hz band-pass output.
+      // Browsers require standard >= 8000 Hz WAV sample rates so <audio> reports duration & plays cleanly.
+      const PLAYBACK_HZ = 8000;
+      const recordedPcm8k: number[] = [];
+      const maxPcmSamples = PLAYBACK_HZ * 180; // cap at 3 minutes in memory (~2.8 MB)
+      let pcmPhase = 0;
+      const pcmRatio = Math.max(1, ctx.sampleRate / PLAYBACK_HZ);
+
+      if (typeof ctx.createScriptProcessor === "function") {
+        const proc = ctx.createScriptProcessor(2048, 1, 1);
+        const muteGain = ctx.createGain();
+        muteGain.gain.value = 0;
+        proc.onaudioprocess = (ev: AudioProcessingEvent) => {
+          const input = ev.inputBuffer.getChannelData(0);
+          while (pcmPhase < input.length && recordedPcm8k.length < maxPcmSamples) {
+            const idx = Math.min(input.length - 1, Math.floor(pcmPhase));
+            recordedPcm8k.push(input[idx]);
+            pcmPhase += pcmRatio;
+          }
+          pcmPhase -= input.length;
+        };
+        lp.connect(proc);
+        proc.connect(muteGain);
+        muteGain.connect(ctx.destination);
+        scriptProcRef.current = proc;
+        muteGainRef.current = muteGain;
+      }
+
       const startMs = performance.now();
       let lastUiPushMs = 0;
       let cleanAccumSec = 0;
@@ -240,7 +256,7 @@ export function useHeartAudio(options?: {
       const recordedWave100Hz: number[] = [];
       const qualitySamples: number[] = [];
 
-      // Approximate 100 Hz recording buffer from each animation frame (~60 fps -> ~2 samples/frame)
+      // Approximate 100 Hz recording buffer for fast SVG plotting
       const TARGET_WAVE_HZ = 100;
       let waveAccumDt = 0;
 
@@ -252,12 +268,15 @@ export function useHeartAudio(options?: {
           REQUIRED_CLEAN_SECONDS
         );
         const rrIntervalsMs = summary.rrIntervalsSec.map((s) => Math.round(s * 1000));
-        const waveArr = new Float32Array(recordedWave100Hz);
         let url: string | null = null;
-        if (waveArr.length >= 50) {
-          // Upsample/play back softly at 1000 Hz or save actual 100 Hz? Standard WAV players prefer >= 8000 Hz,
-          // so repeat-interpolate 100 Hz -> 8000 Hz? Wait: 100 Hz has Nyquist 50 Hz; 800 Hz sample rate WAV plays cleanly or 8000 Hz with linear interp!
-          const upFactor = 8;
+        if (recordedPcm8k.length >= PLAYBACK_HZ * 0.25) {
+          const wavBlob = encodeWavBlob(new Float32Array(recordedPcm8k), PLAYBACK_HZ);
+          url = URL.createObjectURL(wavBlob);
+          playbackUrlRef.current = url;
+        } else if (recordedWave100Hz.length >= 25) {
+          // Fallback: interpolate 100 Hz preview buffer cleanly up to standard 8000 Hz WAV
+          const waveArr = recordedWave100Hz;
+          const upFactor = Math.round(PLAYBACK_HZ / TARGET_WAVE_HZ); // 80 -> 8000 Hz
           const upArr = new Float32Array(waveArr.length * upFactor);
           for (let i = 0; i < waveArr.length - 1; i++) {
             const a = waveArr[i];
@@ -266,7 +285,7 @@ export function useHeartAudio(options?: {
               upArr[i * upFactor + k] = a + ((b - a) * k) / upFactor;
             }
           }
-          const wavBlob = encodeWavBlob(upArr, TARGET_WAVE_HZ * upFactor);
+          const wavBlob = encodeWavBlob(upArr, PLAYBACK_HZ);
           url = URL.createObjectURL(wavBlob);
           playbackUrlRef.current = url;
         }

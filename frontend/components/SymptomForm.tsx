@@ -1,7 +1,9 @@
 "use client";
 
 import React from "react";
-import { AlertTriangle, ChevronDown, ChevronUp } from "lucide-react";
+import { CheckCircle2, ChevronDown, ChevronUp, HeartHandshake, RotateCcw, Save } from "lucide-react";
+import { EmergencySosCard } from "@/components/EmergencySosCard";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -52,12 +54,65 @@ export function hasUrgentSymptoms(s: SymptomFormState): boolean {
 export function SymptomForm({
   value,
   onChange,
+  onSave,
+  savedMessage,
 }: {
   value: SymptomFormState;
   onChange: (next: SymptomFormState) => void;
+  onSave?: () => void;
+  savedMessage?: string | null;
 }) {
   const [open, setOpen] = React.useState(false);
+  const [localSaved, setLocalSaved] = React.useState(false);
   const urgent = hasUrgentSymptoms(value);
+  const activeCount = SYMPTOM_CHECKBOXES.filter((item) => value[item.key]).length;
+  const hasDetails =
+    activeCount > 0 ||
+    value.age !== null ||
+    value.medicines.trim().length > 0 ||
+    value.known_conditions.trim().length > 0 ||
+    value.notes.trim().length > 0;
+
+  const urgentReasons: string[] = [];
+  if (value.chest_pain) urgentReasons.push("Chest pain or pressure");
+  if (value.fainting) urgentReasons.push("Fainting / loss of consciousness");
+  if (value.severe_breathlessness) urgentReasons.push("Severe breathlessness");
+
+  const guidancePoints: string[] = [];
+  if (value.palpitations) {
+    guidancePoints.push(
+      "Racing / fluttering heartbeat: Sit down quietly, breathe slowly, avoid caffeine/energy drinks, and record a rhythm check or real ECG."
+    );
+  }
+  if (value.dizziness) {
+    guidancePoints.push(
+      "Dizziness / lightheadedness: Sit or lie down right away to prevent falls and hydrate slowly."
+    );
+  }
+  if (value.fatigue) {
+    guidancePoints.push(
+      "Unusual fatigue: Rest and avoid heavy exertion until you review these symptoms with a healthcare provider."
+    );
+  }
+  if (value.medicines.trim()) {
+    guidancePoints.push(
+      `Current medicines (${value.medicines.trim()}): Do not stop or change prescribed doses without medical advice. Attached for your doctor PDF.`
+    );
+  }
+  if (value.known_conditions.trim() || value.age !== null) {
+    const profileParts = [
+      value.age !== null ? `Age ${value.age}` : null,
+      value.known_conditions.trim() ? `Conditions: ${value.known_conditions.trim()}` : null,
+    ].filter(Boolean);
+    guidancePoints.push(
+      `Profile noted (${profileParts.join(" · ")}): Ready to include in your downloadable Doctor PDF report.`
+    );
+  }
+  if (guidancePoints.length === 0 && value.notes.trim()) {
+    guidancePoints.push(
+      "Your symptom note is attached locally for your clinician summary and Doctor PDF report."
+    );
+  }
 
   return (
     <Card className={cn(urgent && "border-rose-500/60")}>
@@ -76,16 +131,12 @@ export function SymptomForm({
       </CardHeader>
 
       {urgent && (
-        <div className="mx-5 mb-4 rounded-xl border border-rose-300 bg-rose-50 p-3.5 text-rose-950">
-          <div className="flex items-start gap-2.5">
-            <AlertTriangle className="h-5 w-5 text-rose-600 shrink-0 mt-0.5" />
-            <div>
-              <p className="text-sm font-semibold">{dict.symptoms.urgentTitle}</p>
-              <p className="text-xs leading-relaxed text-rose-800 mt-0.5">
-                {dict.symptoms.urgentBody}
-              </p>
-            </div>
-          </div>
+        <div className="mx-5 mb-4">
+          <EmergencySosCard
+            compact
+            title="Urgent Symptom Alert — Call 112 (India)"
+            reasons={urgentReasons}
+          />
         </div>
       )}
 
@@ -153,6 +204,79 @@ export function SymptomForm({
                 value={value.known_conditions}
                 onChange={(e) => onChange({ ...value, known_conditions: e.target.value })}
               />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="sym-notes">Notes (Optional)</Label>
+            <Input
+              id="sym-notes"
+              placeholder="e.g. Felt palpitations after walking upstairs"
+              value={value.notes}
+              onChange={(e) => onChange({ ...value, notes: e.target.value })}
+            />
+          </div>
+
+          {!urgent && guidancePoints.length > 0 && (
+            <div className="rounded-xl border border-teal-200 bg-teal-50/75 p-3.5 space-y-2 text-teal-950">
+              <div className="flex items-center gap-2 text-xs font-bold text-teal-900">
+                <HeartHandshake className="h-4 w-4 text-teal-700" />
+                Recommended Next Steps (Based on What You Selected)
+              </div>
+              <ul className="list-disc list-inside space-y-1 text-xs text-teal-900 leading-relaxed">
+                {guidancePoints.map((pt, idx) => (
+                  <li key={idx}>{pt}</li>
+                ))}
+              </ul>
+              <p className="text-[11px] text-teal-800/90">
+                Educational guidance only — record a real ECG below or consult a clinician if symptoms persist or worsen.
+              </p>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200">
+            <div className="flex items-center gap-2 text-xs text-slate-600">
+              {(savedMessage || localSaved) ? (
+                <span className="inline-flex items-center gap-1.5 font-medium text-teal-800">
+                  <CheckCircle2 className="h-4 w-4 text-teal-600" />
+                  {savedMessage || "Saved locally · included in session & Doctor PDF"}
+                </span>
+              ) : (
+                <span>
+                  {hasDetails
+                    ? "Entries attach automatically to your saved session & Doctor PDF."
+                    : "Optional context for your Doctor PDF report."}
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              {hasDetails && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    onChange({ ...EMPTY_SYMPTOMS });
+                    setLocalSaved(false);
+                  }}
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  Clear
+                </Button>
+              )}
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  onSave?.();
+                  setLocalSaved(true);
+                  window.setTimeout(() => setLocalSaved(false), 3000);
+                }}
+              >
+                <Save className="h-3.5 w-3.5" />
+                Save &amp; Attach Diary
+              </Button>
             </div>
           </div>
         </CardContent>

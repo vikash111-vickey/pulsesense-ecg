@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   Camera,
   Download,
@@ -23,12 +23,38 @@ import type { StatusTone, SymptomFormState } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export default function CameraPpgPage() {
-  const { metrics, videoRef, start, stop, lastBeatTimeMsRef, ppgEnergyRef } = useCameraPpg();
-  const [consent, setConsent] = useState(false);
+  const [consent, setConsent] = useState(true);
   const [symptoms, setSymptoms] = useState<SymptomFormState>(EMPTY_SYMPTOMS);
   const [saving, setSaving] = useState(false);
   const [savedSessionId, setSavedSessionId] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const consentRef = useRef(consent);
+  consentRef.current = consent;
+  const symptomsRef = useRef(symptoms);
+  symptomsRef.current = symptoms;
+
+  const { metrics, videoRef, start, stop, lastBeatTimeMsRef, ppgEnergyRef } = useCameraPpg({
+    onComplete: (summary) => {
+      if (!consentRef.current || summary.elapsedSeconds < 0.5) return;
+      setSaveError(null);
+      setSaving(true);
+      void saveRhythmSession({
+        mode: "camera_ppg",
+        status: summary.rhythmStatus,
+        bpm: summary.bpm,
+        rmssd_ms: summary.rmssdMs,
+        irregularity_score: summary.irregularityScore,
+        signal_quality: summary.signalQuality,
+        duration_seconds: summary.elapsedSeconds,
+        beat_timestamps_s: summary.beatTimestampsSec,
+        consent_given: true,
+        symptoms: symptomsRef.current,
+      })
+        .then((res) => setSavedSessionId(res.session_id))
+        .catch((err) => setSaveError(err instanceof Error ? err.message : "Could not save session."))
+        .finally(() => setSaving(false));
+    },
+  });
 
   const tone: StatusTone =
     metrics.rhythmStatus === "Possibly irregular, record an ECG"

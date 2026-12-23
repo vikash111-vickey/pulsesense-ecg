@@ -21,6 +21,7 @@ import {
   analyzeDemoBeats,
   analyzeEcgFiles,
   fetchSamples,
+  mergeEcgFileSelection,
   saveLastResultToBrowser,
 } from "@/lib/api";
 import type {
@@ -44,6 +45,7 @@ function AnalyzeContent() {
 
   // File upload state
   const [files, setFiles] = useState<File[]>([]);
+  const [fileHint, setFileHint] = useState<string | null>(null);
   const [samplingRate, setSamplingRate] = useState<string>("360");
   const [lead, setLead] = useState<string>("MLII");
 
@@ -307,7 +309,7 @@ function AnalyzeContent() {
           <CardHeader>
             <CardTitle>Upload ECG File (.csv or WFDB .dat + .hea)</CardTitle>
             <CardDescription>
-              Files are validated for size (max 10 MB), format, and sampling rate, then processed
+              Files are validated for size (max 150 MB), format, and sampling rate, then processed
               by the exact shared 125 Hz training pipeline.
             </CardDescription>
           </CardHeader>
@@ -322,13 +324,43 @@ function AnalyzeContent() {
                   id="ecg-file-input"
                   type="file"
                   multiple
-                  onChange={(e) => setFiles(Array.from(e.target.files ?? []))}
+                  onChange={(e) => {
+                    const incoming = Array.from(e.target.files ?? []);
+                    const merged = mergeEcgFileSelection(files, incoming);
+                    setFiles(merged.files);
+                    setError(null);
+                    const notes: string[] = [];
+                    if (merged.ignoredAtr.length) {
+                      notes.push(`Skipped ${merged.ignoredAtr.join(", ")} (annotations not needed).`);
+                    }
+                    if (merged.missingCounterpart) {
+                      notes.push(merged.missingCounterpart);
+                    }
+                    setFileHint(notes.length ? notes.join(" ") : null);
+                    e.target.value = "";
+                  }}
                   className="block w-full text-xs text-slate-500 file:mr-4 file:rounded-lg file:border-0 file:bg-teal-100 file:px-4 file:py-2 file:text-xs file:font-semibold file:text-teal-800 hover:file:bg-teal-200"
                 />
                 {files.length > 0 && (
-                  <p className="text-xs text-teal-700 font-medium">
-                    Selected: {files.map((f) => f.name).join(", ")}
-                  </p>
+                  <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
+                    <span className="text-teal-700 font-medium">
+                      Selected: {files.map((f) => f.name).join(", ")}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFiles([]);
+                        setFileHint(null);
+                        setError(null);
+                      }}
+                      className="text-slate-500 underline hover:text-slate-800"
+                    >
+                      Clear
+                    </button>
+                  </div>
+                )}
+                {fileHint && (
+                  <p className="text-xs text-amber-800 font-medium">{fileHint}</p>
                 )}
               </div>
 

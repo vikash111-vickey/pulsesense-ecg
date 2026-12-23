@@ -19,9 +19,96 @@ import {
   listOfflineHistory,
   saveOfflineEcgSession,
   saveOfflineRhythmSession,
+  updateOfflineSessionSymptoms,
 } from "./offlineStorage";
 
 const LAST_RESULT_KEY = "pulsesense_last_ecg_result_v1";
+const SYMPTOM_DRAFT_KEY = "pulsesense_symptom_draft_v1";
+
+export function saveSymptomDraftToBrowser(symptoms: SymptomFormState): void {
+  if (typeof window === "undefined") return;
+  try {
+    sessionStorage.setItem(SYMPTOM_DRAFT_KEY, JSON.stringify(symptoms));
+  } catch {
+    // ignore
+  }
+}
+
+export function loadSymptomDraftFromBrowser(): SymptomFormState | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = sessionStorage.getItem(SYMPTOM_DRAFT_KEY);
+    return raw ? (JSON.parse(raw) as SymptomFormState) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function mergeEcgFileSelection(
+  prevFiles: File[],
+  incomingFiles: File[]
+): {
+  files: File[];
+  ignoredAtr: string[];
+  missingCounterpart: string | null;
+} {
+  if (incomingFiles.length === 0) {
+    return { files: prevFiles, ignoredAtr: [], missingCounterpart: null };
+  }
+  const ignoredAtr = incomingFiles
+    .filter((f) => f.name.toLowerCase().endsWith(".atr"))
+    .map((f) => f.name);
+  const usable = incomingFiles.filter((f) => !f.name.toLowerCase().endsWith(".atr"));
+  if (usable.length === 0) {
+    return { files: prevFiles, ignoredAtr, missingCounterpart: null };
+  }
+
+  // Picking a CSV replaces prior WFDB selection
+  const csvFile = usable.find((f) => f.name.toLowerCase().endsWith(".csv"));
+  if (csvFile) {
+    return { files: [csvFile], ignoredAtr, missingCounterpart: null };
+  }
+
+  // Merge .dat + .hea across sequential single-file pickers (e.g. Android/iOS file chooser)
+  const incomingWfdb = usable.filter((f) => {
+    const low = f.name.toLowerCase();
+    return low.endsWith(".dat") || low.endsWith(".hea");
+  });
+  if (incomingWfdb.length === 0) {
+    return { files: usable, ignoredAtr, missingCounterpart: null };
+  }
+
+  const stemOf = (name: string) =>
+    name.includes(".") ? name.slice(0, name.lastIndexOf(".")).toLowerCase() : name.toLowerCase();
+  const targetStem = stemOf(incomingWfdb[0].name);
+  const mergedMap = new Map<string, File>();
+
+  for (const f of prevFiles) {
+    const low = f.name.toLowerCase();
+    if ((low.endsWith(".dat") || low.endsWith(".hea")) && stemOf(f.name) === targetStem) {
+      mergedMap.set(low.endsWith(".dat") ? ".dat" : ".hea", f);
+    }
+  }
+  for (const f of incomingWfdb) {
+    if (stemOf(f.name) === targetStem) {
+      const low = f.name.toLowerCase();
+      mergedMap.set(low.endsWith(".dat") ? ".dat" : ".hea", f);
+    }
+  }
+
+  const merged = Array.from(mergedMap.values());
+  const hasDat = mergedMap.has(".dat");
+  const hasHea = mergedMap.has(".hea");
+  const baseName = incomingWfdb[0].name.slice(0, incomingWfdb[0].name.lastIndexOf("."));
+  const missingCounterpart =
+    hasDat && !hasHea
+      ? `Add matching ${baseName}.hea header file to complete the WFDB pair.`
+      : hasHea && !hasDat
+        ? `Add matching ${baseName}.dat signal file to complete the WFDB pair.`
+        : null;
+
+  return { files: merged, ignoredAtr, missingCounterpart };
+}
 
 export function isOfflineStandaloneMode(): boolean {
   if (process.env.NEXT_PUBLIC_OFFLINE_STANDALONE === "1") return true;
@@ -62,13 +149,28 @@ async function parseJsonOrThrow<T>(res: Response): Promise<T> {
   return (await res.json()) as T;
 }
 
+async function isBackendUnavailable(res: Response): Promise<boolean> {
+  if (res.status === 404 || res.status === 502 || res.status === 503 || res.status === 504) {
+    return true;
+  }
+  if (res.status >= 500) {
+    try {
+      const txt = await res.clone().text();
+      if (!txt || !txt.includes('"detail"')) return true;
+    } catch {
+      return true;
+    }
+  }
+  return false;
+}
+
 export async function fetchSamples(): Promise<SamplesResponse> {
   if (isOfflineStandaloneMode()) {
     return loadOfflineSamples();
   }
   try {
     const res = await fetch("/api/samples", { cache: "no-store" });
-    if (!res.ok && res.status === 404) return loadOfflineSamples();
+    if (await isBackendUnavailable(res)) return loadOfflineSamples();
     return await parseJsonOrThrow<SamplesResponse>(res);
   } catch {
     return loadOfflineSamples();
@@ -85,7 +187,7 @@ export async function fetchModelComparison(): Promise<{
   }
   try {
     const res = await fetch("/api/models/comparison", { cache: "no-store" });
-    if (!res.ok && res.status === 404) return loadOfflineEvaluation();
+    if (await isBackendUnavailable(res)) return loadOfflineEvaluation();
     return await parseJsonOrThrow(res);
   } catch {
     return loadOfflineEvaluation();
@@ -141,7 +243,7 @@ export async function analyzeDemoBeats(params: {
         symptoms: params.symptoms,
       }),
     });
-    if (res.status === 404) return analyzeDemoBeatsOfflineFlow(params);
+    if (await isBackendUnavailable(res)) return analyzeDemoBeatsOfflineFlow(params);
     return await parseJsonOrThrow<EcgAnalysisResult>(res);
   } catch (err) {
     if (err instanceof TypeError) {
@@ -209,7 +311,7 @@ export async function analyzeEcgFiles(params: {
       method: "POST",
       body: form,
     });
-    if (res.status === 404) return analyzeEcgFilesOfflineFlow(params);
+    if (await isBackendUnavailable(res)) return analyzeEcgFilesOfflineFlow(params);
     return await parseJsonOrThrow<EcgAnalysisResult>(res);
   } catch (err) {
     if (err instanceof TypeError) {
@@ -225,7 +327,7 @@ export async function fetchHistory(): Promise<{ sessions: HistorySummary[] }> {
   }
   try {
     const res = await fetch("/api/history", { cache: "no-store" });
-    if (res.status === 404) return { sessions: listOfflineHistory() };
+    if (await isBackendUnavailable(res)) return { sessions: listOfflineHistory() };
     return await parseJsonOrThrow(res);
   } catch {
     return { sessions: listOfflineHistory() };
@@ -285,7 +387,7 @@ export async function deleteHistoryItem(sessionId: string): Promise<{ deleted: b
   }
   try {
     const res = await fetch(`/api/history/${sessionId}`, { method: "DELETE" });
-    if (res.status === 404) {
+    if (await isBackendUnavailable(res)) {
       return { deleted: deleteOfflineHistoryItem(sessionId), session_id: sessionId };
     }
     return await parseJsonOrThrow(res);
@@ -300,7 +402,7 @@ export async function deleteAllHistory(): Promise<{ deleted_all: boolean; remove
   }
   try {
     const res = await fetch("/api/history", { method: "DELETE" });
-    if (res.status === 404) {
+    if (await isBackendUnavailable(res)) {
       return { deleted_all: true, removed_count: deleteAllOfflineHistory() };
     }
     return await parseJsonOrThrow(res);
@@ -365,12 +467,47 @@ export async function saveRhythmSession(params: {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(params),
     });
-    if (res.status === 404) return saveOffline();
+    if (await isBackendUnavailable(res)) return saveOffline();
     return await parseJsonOrThrow(res);
   } catch (err) {
     if (err instanceof TypeError) return saveOffline();
     throw err;
   }
+}
+
+export async function updateSessionSymptoms(
+  sessionId: string,
+  symptoms: SymptomFormState | null
+): Promise<{
+  updated: boolean;
+  symptom_urgency: { urgent_warning: boolean; triggered_symptoms: string[]; message: string | null };
+}> {
+  const urgency = evaluateSymptomUrgencyOffline(symptoms);
+  const localUpdated = updateOfflineSessionSymptoms(
+    sessionId,
+    symptoms,
+    urgency.urgent_warning,
+    urgency.message
+  );
+  if (isOfflineStandaloneMode() || !symptoms) {
+    return { updated: localUpdated, symptom_urgency: urgency };
+  }
+  try {
+    const res = await fetch(`/api/history/${sessionId}/symptoms`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(symptoms),
+    });
+    if (res.ok) {
+      return (await res.json()) as {
+        updated: boolean;
+        symptom_urgency: { urgent_warning: boolean; triggered_symptoms: string[]; message: string | null };
+      };
+    }
+  } catch {
+    // Fallback cleanly to local result
+  }
+  return { updated: localUpdated, symptom_urgency: urgency };
 }
 
 export function downloadSessionPdf(sessionId: string): void {

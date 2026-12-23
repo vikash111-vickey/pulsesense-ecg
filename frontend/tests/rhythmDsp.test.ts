@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { analyzeHeartSoundBuffers } from "../lib/rhythmDsp.ts";
+import { analyzeHeartSoundBuffers, encodeWavBuffer } from "../lib/rhythmDsp.ts";
 
 const FS = 1000; // 1 kHz test envelope sampling rate
 
@@ -82,4 +82,21 @@ test("enforces 30-second clean signal gate strictly", () => {
   const res = analyzeHeartSoundBuffers(heart, noise, FS);
   assert.ok(res.cleanSeconds < 30);
   assert.equal(res.status, "Could not read");
+});
+
+test("encodes valid >= 8000 Hz PCM RIFF WAV header for audio playback", () => {
+  const samples = new Float32Array(8000);
+  for (let i = 0; i < samples.length; i++) {
+    samples[i] = 0.05 * Math.sin(2 * Math.PI * 55 * (i / 8000));
+  }
+  // Even if caller passes sub-8k rate, header clamps to >= 8000 Hz so browsers decode duration > 0
+  const buf = encodeWavBuffer(samples, 800);
+  assert.equal(buf.byteLength, 44 + 8000 * 2);
+  const view = new DataView(buf);
+  const riff = String.fromCharCode(view.getUint8(0), view.getUint8(1), view.getUint8(2), view.getUint8(3));
+  const wave = String.fromCharCode(view.getUint8(8), view.getUint8(9), view.getUint8(10), view.getUint8(11));
+  assert.equal(riff, "RIFF");
+  assert.equal(wave, "WAVE");
+  assert.equal(view.getUint32(24, true), 8000);
+  assert.equal(view.getUint32(40, true), 16000);
 });

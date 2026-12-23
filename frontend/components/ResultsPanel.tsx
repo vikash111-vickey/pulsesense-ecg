@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
-import { AlertTriangle, Download, HeartPulse, ShieldAlert } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Download, HeartPulse, Info } from "lucide-react";
 import { EcgWaveformViewer } from "@/components/EcgWaveformViewer";
+import { EmergencySosCard } from "@/components/EmergencySosCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -33,23 +34,53 @@ export function ResultsPanel({
         : "border-teal-200 bg-teal-50 text-teal-950";
 
   const abnormalBeats = result.beats.filter((b) => b.predicted_class !== "N");
+  const hasUrgentSymptomsFlag = Boolean(result.symptom_urgency?.urgent_warning);
+  const highAbnormalLoad =
+    (result.beat_count >= 5 && result.abnormal_percentage >= 20) ||
+    (result.class_counts.V ?? 0) >= 5;
+  const showEmergencySos = hasUrgentSymptomsFlag || highAbnormalLoad;
+
+  const emergencyReasons: string[] = [];
+  if (hasUrgentSymptomsFlag && result.symptom_urgency?.triggered_symptoms?.length) {
+    emergencyReasons.push(
+      `Reported red-flag symptoms (${result.symptom_urgency.triggered_symptoms.join(", ")})`
+    );
+  } else if (hasUrgentSymptomsFlag) {
+    emergencyReasons.push("Reported chest pain, fainting, or severe breathlessness");
+  }
+  if (highAbnormalLoad) {
+    emergencyReasons.push(
+      `${result.abnormal_beat_count} abnormal beat(s) (${result.abnormal_percentage}%) detected`
+    );
+  }
+
+  let simpleSummary = "We could not read enough clean beats to interpret this recording. Try recording again or check lead placement.";
+  if (result.beat_count > 0) {
+    if (result.abnormal_beat_count === 0 && result.uncertain_count === 0) {
+      simpleSummary = `All ${result.beat_count} detected heartbeats matched normal rhythm (N).${result.bpm ? ` Measured heart rate: ${result.bpm} BPM.` : ""} Share routine checks with your doctor if you notice symptoms.`;
+    } else if (result.abnormal_beat_count === 0) {
+      simpleSummary = `No clear abnormal beats found, though ${result.uncertain_count} beat(s) were unclear ("Uncertain"). Recording a cleaner signal or checking with a doctor can confirm.`;
+    } else {
+      const abnormalParts: string[] = [];
+      if (result.class_counts.S > 0) abnormalParts.push(`${result.class_counts.S} early upper-chamber (S)`);
+      if (result.class_counts.V > 0) abnormalParts.push(`${result.class_counts.V} early lower-chamber (V)`);
+      if (result.class_counts.F > 0) abnormalParts.push(`${result.class_counts.F} fusion (F)`);
+      if (result.class_counts.Q > 0) abnormalParts.push(`${result.class_counts.Q} paced/unclassified (Q)`);
+      simpleSummary = `Out of ${result.beat_count} heartbeats, ${result.class_counts.N} looked normal (N) and ${result.abnormal_beat_count} (${result.abnormal_percentage}%) showed unusual shapes: ${abnormalParts.join(", ")}. Tap any red/amber shaded beat on the graph below to see why, and share your Doctor PDF with a qualified clinician.`;
+    }
+  }
 
   return (
     <div className="space-y-5">
-      {result.symptom_urgency?.urgent_warning && (
-        <div className="rounded-2xl border-2 border-rose-400 bg-rose-50 p-4 text-rose-950 shadow-sm">
-          <div className="flex items-start gap-3">
-            <ShieldAlert className="h-6 w-6 text-rose-600 shrink-0 mt-0.5" />
-            <div className="space-y-1">
-              <div className="text-base font-bold">
-                URGENT MEDICAL WARNING — CALL 112 (INDIA)
-              </div>
-              <p className="text-sm text-rose-900 leading-relaxed">
-                {result.symptom_urgency.message}
-              </p>
-            </div>
-          </div>
-        </div>
+      {showEmergencySos && (
+        <EmergencySosCard
+          title={
+            hasUrgentSymptomsFlag
+              ? "URGENT WARNING — CALL 112 (INDIA)"
+              : "High Abnormal Beat Share — Urgent Medical Review Advised"
+          }
+          reasons={emergencyReasons}
+        />
       )}
 
       {/* Top status summary */}
@@ -95,6 +126,23 @@ export function ResultsPanel({
           </Button>
         )}
       </div>
+
+      {/* Simple Plain-Language Summary Card */}
+      <Card className="border-slate-200 bg-white/95">
+        <CardContent className="p-4 flex items-start gap-3">
+          {result.abnormal_beat_count === 0 && result.uncertain_count === 0 && result.beat_count > 0 ? (
+            <CheckCircle2 className="h-5 w-5 text-teal-600 shrink-0 mt-0.5" />
+          ) : (
+            <Info className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
+          )}
+          <div className="space-y-1">
+            <div className="text-sm font-semibold text-[#1a1420]">
+              In Simple Words — What Your Result Means
+            </div>
+            <p className="text-xs text-slate-700 leading-relaxed">{simpleSummary}</p>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Key metrics */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">

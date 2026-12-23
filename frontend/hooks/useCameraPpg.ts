@@ -45,34 +45,79 @@ const INITIAL_PPG: CameraPpgMetrics = {
   error: null,
 };
 
+export interface CameraPpgCompletedSummary {
+  rhythmStatus: RhythmStatus;
+  bpm: number | null;
+  rmssdMs: number | null;
+  irregularityScore: number | null;
+  signalQuality: number;
+  elapsedSeconds: number;
+  cleanSeconds: number;
+  beatTimestampsSec: number[];
+}
+
 /**
  * Rear-camera + torch photoplethysmography (PPG) hook.
- * Computes heart rate, RMSSD, and regularity only — NEVER ECG classes.
+ * Automatically turns on rear LED torch when supported, detects fingertip pulse peaks,
+ * enforces the 30s clean gate, and computes heart rate, RMSSD, and regularity only — NEVER ECG classes.
  */
-export function useCameraPpg(options?: { onBeat?: (timestampSec: number) => void }) {
+export function useCameraPpg(options?: {
+  onBeat?: (timestampSec: number) => void;
+  onComplete?: (summary: CameraPpgCompletedSummary) => void;
+}) {
   const [metrics, setMetrics] = useState<CameraPpgMetrics>(INITIAL_PPG);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const captureVideoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const rafRef = useRef<number | null>(null);
+  const finalizeRef = useRef<(() => void) | null>(null);
+  const torchSupportedRef = useRef<boolean | null>(null);
+  const torchEnabledRef = useRef<boolean>(false);
   const lastBeatTimeMsRef = useRef<number>(0);
   const ppgEnergyRef = useRef<number>(0);
   const onBeatRef = useRef(options?.onBeat);
+  const onCompleteRef = useRef(options?.onComplete);
   onBeatRef.current = options?.onBeat;
+  onCompleteRef.current = options?.onComplete;
 
-  const stop = useCallback(() => {
+  const cleanupCamera = useCallback(() => {
     if (rafRef.current !== null) {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = null;
     }
     if (streamRef.current) {
-      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current.getTracks().forEach((t) => {
+        try {
+          if (t.kind === "video" && torchEnabledRef.current && typeof t.applyConstraints === "function") {
+            void t.applyConstraints({ advanced: [{ torch: false } as MediaTrackConstraintSet] }).catch(() => {});
+          }
+        } catch {
+          // ignore
+        }
+        t.stop();
+      });
       streamRef.current = null;
     }
     if (videoRef.current) {
       videoRef.current.srcObject = null;
     }
+    if (captureVideoRef.current) {
+      captureVideoRef.current.srcObject = null;
+      captureVideoRef.current = null;
+    }
+    torchEnabledRef.current = false;
     ppgEnergyRef.current = 0;
+  }, []);
+
+  const stop = useCallback(() => {
+    if (finalizeRef.current) {
+      const fn = finalizeRef.current;
+      finalizeRef.current = null;
+      fn();
+      return;
+    }
+    cleanupCamera();
     setMetrics((prev) => ({
       ...prev,
       isRunning: false,
@@ -80,10 +125,14 @@ export function useCameraPpg(options?: { onBeat?: (timestampSec: number) => void
       rhythmStatus:
         prev.cleanSeconds >= REQUIRED_CLEAN_SECONDS ? prev.rhythmStatus : "Could not read",
     }));
-  }, []);
+  }, [cleanupCamera]);
 
   const start = useCallback(async () => {
-    stop();
+    cleanupCamera();
+    finalizeRef.current = null;
+    torchSupportedRef.current = null;
+    torchEnabledRef.current = false;
+
     if (
       typeof navigator === "undefined" ||
       !navigator.mediaDevices ||
@@ -95,6 +144,34 @@ export function useCameraPpg(options?: { onBeat?: (timestampSec: number) => void
       });
       return;
     }
+
+    const tryEnableTorch = async (track: MediaStreamTrack | undefined) => {
+      if (!track || track.readyState !== "live") return;
+      try {
+        if (typeof track.getCapabilities === "function") {
+          const caps = track.getCapabilities() as MediaTrackCapabilities & { torch?: boolean };
+          if (caps.torch) {
+            torchSupportedRef.current = true;
+            await track.applyConstraints({
+              advanced: [{ torch: true } as MediaTrackConstraintSet],
+            });
+            torchEnabledRef.current = true;
+            return;
+          }
+          if (caps.torch === false) {
+            torchSupportedRef.current = false;
+          }
+        }
+        // Fallback attempt for browsers where capabilities.torch is omitted but torch constraint works
+        await track.applyConstraints({
+          advanced: [{ torch: true } as MediaTrackConstraintSet],
+        });
+        torchSupportedRef.current = true;
+        torchEnabledRef.current = true;
+      } catch {
+        if (torchSupportedRef.current === null) torchSupportedRef.current = false;
+      }
+    };
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -109,30 +186,34 @@ export function useCameraPpg(options?: { onBeat?: (timestampSec: number) => void
       streamRef.current = stream;
 
       const track = stream.getVideoTracks()[0];
-      let torchSupported = false;
-      let torchEnabled = false;
+      await tryEnableTorch(track);
 
-      if (track && typeof track.getCapabilities === "function") {
-        const caps = track.getCapabilities() as MediaTrackCapabilities & {
-          torch?: boolean;
-        };
-        if (caps.torch) {
-          torchSupported = true;
-          try {
-            await track.applyConstraints({
-              advanced: [{ torch: true } as MediaTrackConstraintSet],
-            });
-            torchEnabled = true;
-          } catch {
-            torchEnabled = false;
-          }
-        }
+      // Always keep an internal off-screen video playing immediately so conditionally mounted <video> preview never blocks pixel reading
+      const capVideo = document.createElement("video");
+      capVideo.muted = true;
+      capVideo.playsInline = true;
+      capVideo.autoplay = true;
+      capVideo.srcObject = stream;
+      captureVideoRef.current = capVideo;
+      await capVideo.play().catch(() => undefined);
+
+      if (videoRef.current && videoRef.current.srcObject !== stream) {
+        videoRef.current.srcObject = stream;
+        void videoRef.current.play().catch(() => undefined);
       }
 
-      const video = videoRef.current;
-      if (video) {
-        video.srcObject = stream;
-        await video.play();
+      // Some Android Chrome builds expose Camera2 torch capabilities only after video.play() renders first frames
+      if (!torchEnabledRef.current && track) {
+        window.setTimeout(() => {
+          if (streamRef.current === stream && !torchEnabledRef.current) {
+            void tryEnableTorch(track);
+          }
+        }, 250);
+        window.setTimeout(() => {
+          if (streamRef.current === stream && !torchEnabledRef.current) {
+            void tryEnableTorch(track);
+          }
+        }, 700);
       }
 
       const canvas = document.createElement("canvas");
@@ -151,14 +232,65 @@ export function useCameraPpg(options?: { onBeat?: (timestampSec: number) => void
       let acPeakScale = 0.6;
       const beatTimesSec: number[] = [];
       const waveHistory: number[] = [];
+      let lastFingerDetected = false;
+
+      finalizeRef.current = () => {
+        cleanupCamera();
+        const elapsedSec = (performance.now() - startMs) / 1000;
+        const summary = computeRhythmSummary(
+          beatTimesSec,
+          cleanAccumSec,
+          REQUIRED_CLEAN_SECONDS
+        );
+        const gateMet = cleanAccumSec >= REQUIRED_CLEAN_SECONDS;
+        const q = lastFingerDetected || gateMet ? 0.85 : cleanAccumSec > 2 ? 0.55 : 0.12;
+        const completed: CameraPpgCompletedSummary = {
+          rhythmStatus: summary.status,
+          bpm: summary.bpm,
+          rmssdMs: summary.rmssdMs,
+          irregularityScore: summary.irregularityScore,
+          signalQuality: q,
+          elapsedSeconds: Number(elapsedSec.toFixed(1)),
+          cleanSeconds: Number(cleanAccumSec.toFixed(1)),
+          beatTimestampsSec: [...beatTimesSec],
+        };
+        setMetrics((prev) => ({
+          ...prev,
+          isRunning: false,
+          torchEnabled: false,
+          elapsedSeconds: completed.elapsedSeconds,
+          cleanSeconds: completed.cleanSeconds,
+          gateMet,
+          bpm: completed.bpm,
+          rmssdMs: completed.rmssdMs,
+          irregularityScore: completed.irregularityScore,
+          signalQuality: completed.signalQuality,
+          rhythmStatus: completed.rhythmStatus,
+          waveformPreview: [...waveHistory],
+          beatTimestampsSec: completed.beatTimestampsSec,
+          coachTip:
+            completed.rhythmStatus === "Could not read"
+              ? "Not enough clean 30s pulse signal. Keep finger lightly over the rear lens + flash."
+              : "Camera PPG rhythm check complete.",
+        }));
+        onCompleteRef.current?.(completed);
+      };
 
       const tick = (nowMs: number) => {
-        if (!streamRef.current || !ctx2d || !videoRef.current) return;
+        if (!streamRef.current || !ctx2d) return;
+        // Attach stream cleanly to visible preview <video> once React mounts it
+        if (videoRef.current && videoRef.current.srcObject !== streamRef.current) {
+          videoRef.current.srcObject = streamRef.current;
+          void videoRef.current.play().catch(() => undefined);
+        }
+        const activeVid = captureVideoRef.current ?? videoRef.current;
+        if (!activeVid) return;
+
         const dtSec = Math.min(0.1, Math.max(0.001, (nowMs - lastFrameMs) / 1000));
         lastFrameMs = nowMs;
 
-        if (videoRef.current.readyState >= 2) {
-          ctx2d.drawImage(videoRef.current, 0, 0, 64, 64);
+        if (activeVid.readyState >= 2) {
+          ctx2d.drawImage(activeVid, 0, 0, 64, 64);
           const pixels = ctx2d.getImageData(16, 16, 32, 32).data;
           let rSum = 0;
           let gSum = 0;
@@ -176,6 +308,7 @@ export function useCameraPpg(options?: { onBeat?: (timestampSec: number) => void
           // Finger-on-lens check: strong red dominance vs green/blue
           const redDominance = rMean / Math.max(1, (gMean + bMean) * 0.5);
           const fingerDetected = rMean > 90 && redDominance > 1.45;
+          lastFingerDetected = fingerDetected;
 
           if (dcMean === 0) dcMean = rMean;
           dcMean = 0.94 * dcMean + 0.06 * rMean;
@@ -213,6 +346,14 @@ export function useCameraPpg(options?: { onBeat?: (timestampSec: number) => void
           waveHistory.push(Number(Math.max(-1, Math.min(1, normAc)).toFixed(3)));
           if (waveHistory.length > 160) waveHistory.shift();
 
+          // Auto-finalize cleanly when 30-second clean pulse gate completes
+          if (cleanAccumSec >= REQUIRED_CLEAN_SECONDS && finalizeRef.current) {
+            const fn = finalizeRef.current;
+            finalizeRef.current = null;
+            fn();
+            return;
+          }
+
           if (nowMs - lastUiPushMs >= 125) {
             lastUiPushMs = nowMs;
             const summary = computeRhythmSummary(
@@ -221,12 +362,13 @@ export function useCameraPpg(options?: { onBeat?: (timestampSec: number) => void
               REQUIRED_CLEAN_SECONDS
             );
             const gateMet = cleanAccumSec >= REQUIRED_CLEAN_SECONDS;
+            const isTorchOn = torchEnabledRef.current;
 
             let coachTip = "Cover the rear camera lens gently with your fingertip.";
             if (!fingerDetected) {
-              coachTip = torchEnabled
-                ? "No finger detected — cover the rear lens completely without pressing too hard."
-                : "Torch unavailable — place your fingertip over the rear camera under a bright lamp.";
+              coachTip = isTorchOn
+                ? "Flashlight ON — cover the rear lens completely without pressing too hard."
+                : "Torch unsupported/off — place your fingertip over the rear camera under a bright lamp.";
             } else if (!gateMet) {
               const rem = Math.max(0, Math.ceil(REQUIRED_CLEAN_SECONDS - cleanAccumSec));
               coachTip = `Pulse wave locked — keep fingertip steady (${rem}s left for 30s gate).`;
@@ -236,8 +378,8 @@ export function useCameraPpg(options?: { onBeat?: (timestampSec: number) => void
 
             setMetrics({
               isRunning: true,
-              torchSupported,
-              torchEnabled,
+              torchSupported: torchSupportedRef.current,
+              torchEnabled: isTorchOn,
               fingerDetected,
               elapsedSeconds: Number(elapsedSec.toFixed(1)),
               cleanSeconds: Number(cleanAccumSec.toFixed(1)),
@@ -268,13 +410,13 @@ export function useCameraPpg(options?: { onBeat?: (timestampSec: number) => void
             : "Camera permission denied or unavailable.",
       });
     }
-  }, [stop]);
+  }, [cleanupCamera]);
 
   useEffect(() => {
     return () => {
-      stop();
+      cleanupCamera();
     };
-  }, [stop]);
+  }, [cleanupCamera]);
 
   return {
     metrics,

@@ -27,18 +27,56 @@ function readAllRaw(): StoredOfflineSession[] {
 
 function writeAllRaw(list: StoredOfflineSession[]): void {
   if (typeof window === "undefined") return;
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-  } catch {
-    // Trim oldest entries if storage quota is tight
-    if (list.length > 5) {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0, Math.floor(list.length / 2))));
-      } catch {
-        // ignore
+  const trimmed = [...list];
+  while (trimmed.length > 0) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(trimmed));
+      return;
+    } catch {
+      if (trimmed.length === 1) {
+        // Last resort: strip detailed beat waveform/gradcam arrays on single huge session
+        const only = trimmed[0];
+        const p = { ...only.payload } as Record<string, unknown>;
+        if (Array.isArray(p.beats)) {
+          p.beats = (p.beats as Array<Record<string, unknown>>).slice(0, 60).map((b) => ({
+            ...b,
+            waveform: [],
+            gradcam: null,
+          }));
+        }
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify([{ ...only, payload: p }]));
+        } catch {
+          // ignore
+        }
+        return;
       }
+      trimmed.pop(); // drop oldest entry and retry
     }
   }
+}
+
+function compactPayloadForStorage(result: EcgAnalysisResult, id: string): Record<string, unknown> {
+  const MAX_FULL_BEATS = 120;
+  const compactBeats =
+    result.beats.length <= MAX_FULL_BEATS
+      ? result.beats
+      : result.beats.map((b, idx) =>
+          idx < MAX_FULL_BEATS
+            ? b
+            : {
+                ...b,
+                // Keep class/confidence/timestamp for abnormal summary, drop redundant 187-float arrays so 30-min uploads fit inside 5 MB localStorage
+                waveform: [],
+                gradcam: null,
+              }
+        );
+  const payloadWithId: EcgAnalysisResult = {
+    ...result,
+    session_id: id,
+    beats: compactBeats,
+  };
+  return payloadWithId as unknown as Record<string, unknown>;
 }
 
 function newSessionId(): string {
@@ -53,7 +91,7 @@ export function saveOfflineEcgSession(
   symptoms: SymptomFormState | null
 ): string {
   const id = newSessionId();
-  const payloadWithId: EcgAnalysisResult = { ...result, session_id: id };
+  const payload = compactPayloadForStorage(result, id);
   const entry: StoredOfflineSession = {
     id,
     created_at: new Date().toISOString(),
@@ -66,11 +104,11 @@ export function saveOfflineEcgSession(
     beat_count: result.beat_count,
     urgent_warning: Boolean(result.symptom_urgency?.urgent_warning),
     symptoms,
-    payload: payloadWithId as unknown as Record<string, unknown>,
+    payload,
   };
   const all = readAllRaw();
   all.unshift(entry);
-  writeAllRaw(all.slice(0, 100));
+  writeAllRaw(all.slice(0, 60));
   return id;
 }
 
@@ -113,6 +151,34 @@ export function saveOfflineRhythmSession(params: {
   all.unshift(entry);
   writeAllRaw(all.slice(0, 100));
   return id;
+}
+
+export function updateOfflineSessionSymptoms(
+  sessionId: string,
+  symptoms: SymptomFormState | null,
+  urgentWarning: boolean,
+  urgencyMessage: string | null
+): boolean {
+  const all = readAllRaw();
+  const idx = all.findIndex((s) => s.id === sessionId);
+  if (idx === -1) return false;
+  const existing = all[idx];
+  const updatedPayload: Record<string, unknown> = {
+    ...existing.payload,
+    symptom_urgency: {
+      urgent_warning: urgentWarning,
+      triggered_symptoms: [],
+      message: urgencyMessage,
+    },
+  };
+  all[idx] = {
+    ...existing,
+    symptoms,
+    urgent_warning: urgentWarning,
+    payload: updatedPayload,
+  };
+  writeAllRaw(all);
+  return true;
 }
 
 export function listOfflineHistory(): HistorySummary[] {
